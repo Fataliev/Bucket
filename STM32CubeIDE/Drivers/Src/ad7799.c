@@ -186,25 +186,28 @@ static void AD7799_CsSettleDelay(void)
 
 void AD7799_StartConversion(AD7799_Device_t dev, uint16_t config, uint8_t psw_on)
 {
-    uint16_t mode = AD7799_MODE_SINGLE | AD7799_FS_417HZ;
+    AD7799_WriteConfig(dev, config);
 
     if (psw_on != 0U) {
-        mode |= AD7799_MODE_PSW_ON;
+        // Шаг 1: Включаем PSW через Idle mode (0x5000)
+        AD7799_WriteMode(dev, 0x5000);
+        Platform_DelayUs(5000U);
+        // Шаг 2: Запускаем конверсию (0x3000)
+        AD7799_WriteMode(dev, 0x3000);
+    } else {
+        AD7799_WriteMode(dev, 0x2000);
     }
-    AD7799_WriteConfig(dev, config);
-    AD7799_WriteMode(dev, mode);
 }
 
 uint8_t AD7799_IsReady(AD7799_Device_t dev)
 {
-    /* КРИТИЧНО: Опускаем CS, чтобы АЦП мог физически управлять линией DOUT/~RDY.
-       Без этого линия подтянута к 3.3V через R64 и всегда читается как HIGH (не готов). */
+    /* Опускаем CS, чтобы АЦП мог управлять линией DOUT/~RDY */
     AD7799_SelectCS(dev, 0);
-    AD7799_CsSettleDelay(); /* Пауза ~2 мкс для выхода из Z-состояния (уже есть в файле) */
+    AD7799_CsSettleDelay(); /* Пауза ~2 мкс для выхода из Z-состояния */
 
     uint8_t ready = LL_GPIO_IsInputPinSet(GPIOA, LL_GPIO_PIN_6) ? 0 : 1;
 
-    AD7799_SelectCS(dev, 1); /* Сразу возвращаем CS, чтобы не мешать шине */
+    AD7799_SelectCS(dev, 1); /* Возвращаем CS */
     return ready;
 }
 
@@ -221,15 +224,25 @@ uint8_t AD7799_ReadResult(AD7799_Device_t dev, uint32_t *code, uint8_t *status)
 
 void AD7799_SetPSW(AD7799_Device_t dev, uint8_t on)
 {
-    if (on == 0U) {
-        /* Гарантированное выключение PSW через перевод в режим IDLE.
-           Согласно даташиту (Table 12), в режиме IDLE вывод PSW аппаратно отключается. */
+    if (on != 0U) {
+        /* Включаем PSW через режим Idle + PSW_ON (0x5000).
+           В режиме Idle конверсия не запускается, но PSW активен. */
+        uint16_t mode = AD7799_MODE_IDLE | AD7799_MODE_PSW_ON | AD7799_FS_417HZ; /* 0x5000 */
+        AD7799_WriteMode(dev, mode);
+    } else {
+        /* Выключаем PSW через режим Idle без PSW (0x4000) */
         AD7799_SetIdleMode(dev);
     }
-    /* Если on == 1U, мы НЕ пишем режим IDLE с битом PSW, так как он игнорируется.
-       Включение PSW должно происходить ТОЛЬКО через AD7799_StartConversion (запись 0x300A),
-       которая вызывается автоматически на нужном шаге FSM. */
 }
+
+void AD7799_HoldPSW(AD7799_Device_t dev)
+{
+    /* После Single Conversion АЦП уходит в Power-Down и PSW отключается.
+       Записываем Idle + PSW_ON, чтобы удержать питание моста до следующей конверсии. */
+    uint16_t mode = AD7799_MODE_IDLE | AD7799_MODE_PSW_ON | AD7799_FS_417HZ; /* 0x5000 */
+    AD7799_WriteMode(dev, mode);
+}
+
 
 uint16_t AD7799_GetNotReadyCount(AD7799_Device_t dev)
 {

@@ -27,8 +27,8 @@
 // Mode Register (16 бит)
 #define AD7799_MODE_CONT        0x0000
 #define AD7799_MODE_SINGLE      0x2000
-#define AD7799_MODE_IDLE        0x6000
-#define AD7799_MODE_PDOWN       0x4000
+#define AD7799_MODE_IDLE        0x4000  // MD=010: Idle Mode (PSW активен)
+#define AD7799_MODE_PDOWN       0x6000  // MD=011: Power-Down Mode (PSW игнорируется)
 #define AD7799_MODE_CAL_ZERO    0x8000
 #define AD7799_MODE_CAL_FULL    0xA000
 #define AD7799_MODE_PSW_ON      0x1000
@@ -129,5 +129,8 @@ uint8_t AD7799_ReadResult(AD7799_Device_t dev, uint32_t *code, uint8_t *status);
 
 /* Управление выводом PSW (бит 12 Mode-регистра) без старта преобразования. */
 void    AD7799_SetPSW(AD7799_Device_t dev, uint8_t on);
+
+/* Удержание PSW включённым через Idle mode (вызывать после чтения данных) */
+void AD7799_HoldPSW(AD7799_Device_t dev);
 
 #endif // AD7799_H
