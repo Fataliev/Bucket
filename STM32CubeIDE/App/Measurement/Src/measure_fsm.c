@@ -9,7 +9,7 @@
 /* --- Временная диаграмма ТЗ 2.2.1 --- */
 #define MEAS_SLOT_MS          480U
 #define MEAS_SWITCH_MS        1920U
-#define MEAS_ACTIVE_MS        3400U
+#define MEAS_ACTIVE_MS        3500U
 #define MEAS_RDY_DEADLINE_MS  600U
 
 /* REF_DET отключен - вызывает ложный NOREF при коммутации */
@@ -56,6 +56,21 @@ static uint32_t s_step_start    = 0U;
 static uint32_t s_last_poll_ms  = 0U;
 static uint32_t s_cycle_count   = 0U;
 static uint32_t s_overrun_count = 0U;
+
+
+// Глобальные переменные
+typedef struct {
+    uint32_t fwd_d22_avdd;
+    uint32_t fwd_d22_ain3;
+    uint32_t fwd_d22_ain2;
+    uint32_t fwd_d22_ain1;
+    uint32_t rev_d23_ain1;
+    uint32_t rev_d23_ain2;
+    uint32_t rev_d23_avdd;
+    uint8_t  ready;
+} MeasureData_t;
+
+volatile MeasureData_t g_measure_data = {0};
 
 /* ------------------------------------------------------------------------- */
 
@@ -136,112 +151,250 @@ void MeasureFSM_Start(uint32_t cycle_start_tick)
     s_last_poll_ms = GetTick();
 
     ADG888_SetPolarity(ADG888_POLARITY_FORWARD);
+    Platform_DelayUs(100000U);  /* 100 мс на стабилизацию ключей */
+
+    /* PSW_1 включается автоматически при первом вызове AD7799_StartConversion */
+    /* PSW_2 выключен до момента переключения на D23 */
+    AD7799_SetPSW(AD7799_DEV_2, 0U);  /* Гарантированно выключен */
 
     s_active = 1U;
 }
 
+
+ void Test_MeasureAll(void)
+{
+    uint32_t fwd_d22_ain1, fwd_d22_ain2, fwd_d22_ain3, fwd_d22_avdd;
+    uint32_t fwd_d23_ain1, fwd_d23_ain2, fwd_d23_ain3, fwd_d23_avdd;
+    uint32_t rev_d22_ain1, rev_d22_ain2, rev_d22_ain3, rev_d22_avdd;
+    uint32_t rev_d23_ain1, rev_d23_ain2, rev_d23_ain3, rev_d23_avdd;
+    uint8_t status;
+
+    USB_FT232_SendString("\r\n=== TEST START ===\r\n");
+
+    /* ===== ЦИКЛ 1: FORWARD ===== */
+    ADG888_SetPolarity(ADG888_POLARITY_REVERSE);
+    Platform_DelayUs(100000U);
+
+    /* D22 */
+    AD7799_SetPSW(AD7799_DEV_1, 1U);
+    Platform_DelayUs(5000U);
+
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &fwd_d22_ain1, &status);
+
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &fwd_d22_ain2, &status);
+
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN3, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &fwd_d22_ain3, &status);
+
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &fwd_d22_avdd, &status);
+
+    AD7799_SetPSW(AD7799_DEV_1, 0U);
+    Platform_DelayUs(10000U);
+
+    /* D23 */
+    AD7799_SetPSW(AD7799_DEV_2, 1U);
+    Platform_DelayUs(5000U);
+
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &fwd_d23_ain1, &status);
+
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &fwd_d23_ain2, &status);
+
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN3, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &fwd_d23_ain3, &status);
+
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &fwd_d23_avdd, &status);
+
+    AD7799_SetPSW(AD7799_DEV_2, 0U);
+    Platform_DelayUs(10000U);
+
+    /* ===== ЦИКЛ 2: REVERSE ===== */
+    ADG888_SetPolarity(ADG888_POLARITY_FORWARD);
+    Platform_DelayUs(100000U);
+
+    /* D22 */
+    AD7799_SetPSW(AD7799_DEV_1, 1U);
+    Platform_DelayUs(5000U);
+
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &rev_d22_ain1, &status);
+
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &rev_d22_ain2, &status);
+
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN3, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &rev_d22_ain3, &status);
+
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &rev_d22_avdd, &status);
+
+    AD7799_SetPSW(AD7799_DEV_1, 0U);
+    Platform_DelayUs(10000U);
+
+    /* D23 */
+    AD7799_SetPSW(AD7799_DEV_2, 1U);
+    Platform_DelayUs(5000U);
+
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &rev_d23_ain1, &status);
+
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &rev_d23_ain2, &status);
+
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN3, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &rev_d23_ain3, &status);
+
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &rev_d23_avdd, &status);
+
+    AD7799_SetPSW(AD7799_DEV_2, 0U);
+    Platform_DelayUs(10000U);
+
+    /* ===== ЕДИНЫЙ ВЫВОД ===== */
+    USB_FT232_SendString("FORWARD\r\n");
+    USB_FT232_Printf("D22: AIN1=%lu AIN2=%lu AIN3=%lu AVDD=%lu\r\n",
+                     (unsigned long)fwd_d22_ain1, (unsigned long)fwd_d22_ain2,
+                     (unsigned long)fwd_d22_ain3, (unsigned long)fwd_d22_avdd);
+    USB_FT232_Printf("D23: AIN1=%lu AIN2=%lu AIN3=%lu AVDD=%lu\r\n",
+                     (unsigned long)fwd_d23_ain1, (unsigned long)fwd_d23_ain2,
+                     (unsigned long)fwd_d23_ain3, (unsigned long)fwd_d23_avdd);
+    USB_FT232_SendString("REVERSE\r\n");
+    USB_FT232_Printf("D22: AIN1=%lu AIN2=%lu AIN3=%lu AVDD=%lu\r\n",
+                     (unsigned long)rev_d22_ain1, (unsigned long)rev_d22_ain2,
+                     (unsigned long)rev_d22_ain3, (unsigned long)rev_d22_avdd);
+    USB_FT232_Printf("D23: AIN1=%lu AIN2=%lu AIN3=%lu AVDD=%lu\r\n",
+                     (unsigned long)rev_d23_ain1, (unsigned long)rev_d23_ain2,
+                     (unsigned long)rev_d23_ain3, (unsigned long)rev_d23_avdd);
+    USB_FT232_SendString("=== TEST END ===\r\n\r\n");
+}
+
+
+
+
 void MeasureFSM_Task(void)
 {
-    uint32_t now;
-    uint32_t phase;
-    uint32_t primask;
-    const MeasStepDesc_t *step;
+    uint8_t status;
 
-    if (s_active == 0U) {
-        return;
-    }
+    // REVERSE фаза
+    ADG888_SetPolarity(ADG888_POLARITY_REVERSE);
+    Platform_DelayUs(100000U);
 
-    now   = GetTick();
-    phase = (uint32_t)(now - s_cycle_start);
+    AD7799_SetPSW(AD7799_DEV_1, 1U);
+    Platform_DelayUs(5000U);
 
-    /* 1. Переключение полярности на 1920 мс */
-    if ((s_switched == 0U) && (phase >= MEAS_SWITCH_MS)) {
-        primask = __get_PRIMASK();
-        __disable_irq();
+    // Шаг 0: D22 AVDD
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &g_measure_data.fwd_d22_avdd, &status);
 
-        AD7799_SetPSW(AD7799_DEV_1, 0U);
-        Platform_DelayUs(10000U);
-        ADG888_SetPolarity(ADG888_POLARITY_REVERSE);
+    // Шаг 1: D22 AIN3 (B8)
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN3, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &g_measure_data.fwd_d22_ain3, &status);
 
-        __set_PRIMASK(primask);
-        s_switched = 1U;
-    }
+    // Шаг 2: D22 AIN2 (B6)
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &g_measure_data.fwd_d22_ain2, &status);
 
-    /* 2. Завершение активной фазы */
-    if (phase >= MEAS_ACTIVE_MS) {
-        Meas_Finish();
-        return;
-    }
+    // Шаг 3: D22 AIN1 (W_REV)
+    AD7799_StartConversion(AD7799_DEV_1,
+        AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_1, &g_measure_data.fwd_d22_ain1, &status);
 
-    if (s_step >= (uint8_t)MEAS_STEP_COUNT) {
-        return;
-    }
-    step = &s_steps[s_step];
+    // Переключение
+    AD7799_SetPSW(AD7799_DEV_1, 0U);
+    Platform_DelayUs(10000U);
+    ADG888_SetPolarity(ADG888_POLARITY_FORWARD);
+    Platform_DelayUs(100000U);
 
-    /* 3. Старт преобразования по расписанию */
-    if (s_sub == SUB_WAIT_SLOT) {
-        if (phase >= (uint32_t)step->start_ms) {
-            AD7799_StartConversion(step->dev, step->config, 1U);
-            s_step_start   = GetTick();
-            s_last_poll_ms = s_step_start;
-            s_sub          = SUB_WAIT_RDY;
-        }
-        return;
-    }
+    AD7799_SetPSW(AD7799_DEV_2, 1U);
+    Platform_DelayUs(5000U);
 
-    /* 4. Ожидание завершения конвертации */
-    if (s_sub == SUB_WAIT_RDY) {
-        /* Ждем минимальные 480 мс */
-        if ((uint32_t)(now - s_step_start) < 480) {
-            return;
-        }
+    // Шаг 4: D23 AIN1 (W_FWD)
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &g_measure_data.rev_d23_ain1, &status);
 
-        /* Проверяем готовность через регистр статуса */
-        uint8_t st = AD7799_ReadStatus(step->dev);
-        if ((st & AD7799_ST_RDY) != 0U) {
-            if ((uint32_t)(now - s_step_start) < 600) {
-                return;
-            }
-        }
+    // Шаг 5: D23 AIN2 (B7)
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &g_measure_data.rev_d23_ain2, &status);
 
-        /* Читаем данные */
-        uint32_t code   = 0U;
-        uint8_t  status = 0U;
-        uint8_t  ok     = AD7799_ReadResult(step->dev, &code, &status);
+    // Шаг 6: D23 AVDD
+    AD7799_StartConversion(AD7799_DEV_2,
+        AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON, 1U);
+    Platform_DelayUs(500000U);
+    AD7799_ReadResult(AD7799_DEV_2, &g_measure_data.rev_d23_avdd, &status);
 
-        /* КРИТИЧНО: Удерживаем PSW включённым до следующей конверсии */
-        AD7799_HoldPSW(step->dev);
+    AD7799_SetPSW(AD7799_DEV_2, 0U);
 
-        s_work.step_ms[s_step]     = (uint16_t)(GetTick() - s_step_start);
-        s_work.step_status[s_step] = status;
+    // Установка флага готовности
+    g_measure_data.ready = 1;
+}
 
-        if ((status & AD7799_ST_NOREF) != 0U) {
-            s_work.error_mask |= ((uint32_t)1U << (s_step + 8U));
-        }
-        if ((status & AD7799_ST_ERR) != 0U) {
-            s_work.error_mask |= ((uint32_t)1U << (s_step + 16U));
-        }
+// Функция вывода (вызывается из main loop при ready=1)
+void MeasureFSM_PrintResult(void)
+{
+    if (g_measure_data.ready == 0) return;
 
-        if (ok != 0U) {
-            s_work.valid_mask |= (uint8_t)((uint8_t)1U << s_step);
-            Meas_StoreCode(s_step, (int32_t)code);
-        } else {
-            Meas_StoreCode(s_step, 0);
-        }
+    USB_FT232_SendString("REVERSE\r\n");
+    USB_FT232_Printf("D22: AVDD=%lu AIN3=%lu AIN2=%lu AIN1=%lu\r\n",
+                     (unsigned long)g_measure_data.fwd_d22_avdd,
+                     (unsigned long)g_measure_data.fwd_d22_ain3,
+                     (unsigned long)g_measure_data.fwd_d22_ain2,
+                     (unsigned long)g_measure_data.fwd_d22_ain1);
+    USB_FT232_SendString("FORWARD\r\n");
+    USB_FT232_Printf("D23: AIN1=%lu AIN2=%lu AVDD=%lu\r\n",
+                     (unsigned long)g_measure_data.rev_d23_ain1,
+                     (unsigned long)g_measure_data.rev_d23_ain2,
+                     (unsigned long)g_measure_data.rev_d23_avdd);
+    USB_FT232_SendString("=== MEASURE COMPLETE ===\r\n\r\n");
 
-        s_step++;
-        s_sub = SUB_WAIT_SLOT;
-        return;
-    }
-
-    /* 5. Таймаут */
-    if ((uint32_t)(now - s_step_start) >= MEAS_RDY_DEADLINE_MS) {
-        s_work.step_ms[s_step]     = MEAS_RDY_DEADLINE_MS;
-        s_work.step_status[s_step] = 0xFEU;
-        Meas_MarkTimeout(s_step);
-        s_step++;
-        s_sub = SUB_WAIT_SLOT;
-    }
+    g_measure_data.ready = 0;
 }
 
 void MeasureFSM_Reset(void)

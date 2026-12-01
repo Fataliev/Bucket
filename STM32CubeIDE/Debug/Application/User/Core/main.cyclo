@@ -33,7 +33,6 @@ stm32f1xx_ll_tim.h:1063:22:LL_TIM_EnableCounter	1
 stm32f1xx_ll_tim.h:2992:22:LL_TIM_ClearFlag_UPDATE	1
 stm32f1xx_ll_tim.h:3267:22:LL_TIM_EnableIT_UPDATE	1
 stm32f1xx_ll_gpio.h:1565:22:LL_GPIO_AF_Remap_SWJ_NOJTAG	1
-main.c:82:13:Test_MeasureAll	1
-main.c:233:5:main	2
-main.c:366:6:SystemClock_Config	9
-main.c:435:6:Error_Handler	1
+main.c:91:5:main	2
+main.c:226:6:SystemClock_Config	9
+main.c:295:6:Error_Handler	1

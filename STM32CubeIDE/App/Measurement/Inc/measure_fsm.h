@@ -42,6 +42,8 @@ void                   MeasureFSM_Start(uint32_t cycle_start_tick);
 void                   MeasureFSM_Task(void);          /* неблокирующий, вызов каждый проход */
 void                   MeasureFSM_Reset(void);
 
+ void Test_MeasureAll(void);
+
 uint8_t                MeasureFSM_IsActive(void);
 uint8_t                MeasureFSM_IsDataReady(void);   /* читает со сбросом */
 MeasureResult_t        MeasureFSM_GetResult(void);
