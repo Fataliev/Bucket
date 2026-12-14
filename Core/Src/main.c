@@ -205,12 +205,13 @@ int main(void)
    while (1)
    {
        // 1. КОРМЛЕНИЕ СТОРОЖЕВОГО ТАЙМЕРА (Критически важно!)
-       //LL_IWDG_ReloadCounter(IWDG);
+       LL_IWDG_ReloadCounter(IWDG);
 
 
-	   SuperCycle_Run();
-	       MeasureFSM_Task();
-	       MeasureFSM_PrintResult();
+       /* Печать ДО SuperCycle_Run: флаг готовности потребляет планировщик */
+       MeasureFSM_PrintResult();
+       SuperCycle_Run();   /* внутри уже вызывается MeasureFSM_Task() */
+       BSP_LED_V16_Toggle();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

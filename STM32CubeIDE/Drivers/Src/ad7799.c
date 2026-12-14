@@ -184,20 +184,46 @@ static void AD7799_CsSettleDelay(void)
     }
 }
 
+
+/* Запуск одиночного преобразования с ожиданием первого «готово».
+   Возвращается сразу после падения DOUT/~RDY (или по таймауту 600 мс).
+   Время до готовности фиксирует вызывающая сторона (measure_fsm.c),
+   т.к. s_work находится в слое App и драйверу недоступен. */
 void AD7799_StartConversion(AD7799_Device_t dev, uint16_t config, uint8_t psw_on)
 {
+    uint32_t t0;
+
+    /* 1. Конфигурация канала */
     AD7799_WriteConfig(dev, config);
 
     if (psw_on != 0U) {
-        // Шаг 1: Включаем PSW через Idle mode (0x5000)
-        AD7799_WriteMode(dev, 0x5000);
+        /* 2. Idle + PSW_ON (0x5000): ключ к GND замкнут, конверсия не идёт.
+              Table 12: в Idle бит PSW активен, в Power-Down — игнорируется. */
+        AD7799_WriteMode(dev, 0x500F);
+
+        /* 3. Settling моста и входных цепей (timing.svg, Блок 3 п.3) */
         Platform_DelayUs(5000U);
-        // Шаг 2: Запускаем конверсию (0x3000)
-        AD7799_WriteMode(dev, 0x3000);
+
+        /* 4. Single + PSW_ON (0x3000): старт одиночного преобразования.
+              По завершении АЦП уйдёт в power-down и PSW разомкнётся. */
+        AD7799_WriteMode(dev, 0x300F);
     } else {
-        AD7799_WriteMode(dev, 0x2000);
+        /* Без питания моста — сразу одиночное преобразование */
+        AD7799_WriteMode(dev, 0x200F);
+    }
+
+    /* 5. Опрос DOUT/~RDY раз в 1 мс до первого «готово».
+          CS опускается/поднимается внутри AD7799_IsReady.
+          Таймаут 600 мс согласован с MEAS_RDY_DEADLINE_MS. */
+    t0 = GetTick();
+    while ((uint32_t)(GetTick() - t0) < 600U) {
+        if (AD7799_IsReady(dev) != 0U) {
+            break;
+        }
+        Platform_DelayUs(1000U);
     }
 }
+
 
 uint8_t AD7799_IsReady(AD7799_Device_t dev)
 {

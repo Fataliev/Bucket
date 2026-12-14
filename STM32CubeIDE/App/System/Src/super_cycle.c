@@ -121,6 +121,12 @@ void SuperCycle_Run(void)
 
     /* 3. Снимок флагов: одно событие обслуживает несколько задач */
     for (i = 0U; i < (uint32_t)PLATFORM_EV_COUNT; i++) {
+        /* CYCLE_6S обслуживается только в шаге 1: иначе метка старта
+           теряется, если TIM4 сработал во время блокирующего измерения. */
+        if ((PlatformEvent_t)i == PLATFORM_EV_CYCLE_6S) {
+            pending[i] = 0U;
+            continue;
+        }
         pending[i] = Events_Consume((PlatformEvent_t)i);
     }
 

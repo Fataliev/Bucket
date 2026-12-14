@@ -42,7 +42,8 @@ void                   MeasureFSM_Start(uint32_t cycle_start_tick);
 void                   MeasureFSM_Task(void);          /* неблокирующий, вызов каждый проход */
 void                   MeasureFSM_Reset(void);
 
- void Test_MeasureAll(void);
+void Test_MeasureAll(void); // тестовый вывод всех каналов при всех комбинациях ключей
+void MeasureFSM_PrintResult(void);   /* печать опубликованного цикла, подписи по ТЗ */
 
 uint8_t                MeasureFSM_IsActive(void);
 uint8_t                MeasureFSM_IsDataReady(void);   /* читает со сбросом */
