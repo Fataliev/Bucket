@@ -134,7 +134,7 @@ int main(void)
   MX_USART2_UART_Init();
 
   MX_USART3_UART_Init();
- // MX_IWDG_Init();
+  MX_IWDG_Init();
   MX_TIM2_Init();
   MX_TIM3_Init();
   MX_TIM4_Init();
@@ -166,6 +166,23 @@ int main(void)
         }
     }
     USB_FT232_SendString("SysTick OK (1 ms)\r\n");
+
+    /* Причина сброса (ТЗ 2.10.1: биты +4 «сбой питания» / +8 «перезапуск ПО»).
+       Читаем ДО сброса флагов, иначе следующий запуск их не увидит. */
+    {
+        uint32_t csr = RCC->CSR;
+        USB_FT232_Printf("Reset: CSR=%08lX [%s%s%s%s%s%s]\r\n",
+            (unsigned long)csr,
+            (csr & RCC_CSR_LPWRRSTF) ? "LPWR " : "",
+            (csr & RCC_CSR_WWDGRSTF) ? "WWDG " : "",
+            (csr & RCC_CSR_IWDGRSTF) ? "IWDG " : "",
+            (csr & RCC_CSR_SFTRSTF)  ? "SOFT " : "",
+            (csr & RCC_CSR_PORRSTF)  ? "POR "  : "",
+            (csr & RCC_CSR_PINRSTF)  ? "PIN "  : "");
+        RCC->CSR |= RCC_CSR_RMVF;
+    }
+
+
 
     /* --- Безопасные состояния шины ДО первого обмена --- */
     BSP_CS_ADC1_Set(1);
@@ -204,14 +221,14 @@ int main(void)
 
    while (1)
    {
-       // 1. КОРМЛЕНИЕ СТОРОЖЕВОГО ТАЙМЕРА (Критически важно!)
-       LL_IWDG_ReloadCounter(IWDG);
+
+       /* IWDG кормится только в Task_Measure и Task_Heater (ТЗ 2.2.8).
+          V16 принадлежит Task_Led (ТЗ 2.10.2) — из main не трогаем.
+          Печать результата — внутри SuperCycle_Run в ветке IsDataReady. */
+       SuperCycle_Run();
 
 
-       /* Печать ДО SuperCycle_Run: флаг готовности потребляет планировщик */
-       MeasureFSM_PrintResult();
-       SuperCycle_Run();   /* внутри уже вызывается MeasureFSM_Task() */
-       BSP_LED_V16_Toggle();
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

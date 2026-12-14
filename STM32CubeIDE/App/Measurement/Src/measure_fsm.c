@@ -5,6 +5,7 @@
 #include "platform_tick.h"
 #include "main.h"
 #include "usb_ft232.h"
+#include "iwdg.h"
 #include <string.h>
 
 /* --- Временная диаграмма ТЗ 2.2.1 --- */
@@ -103,6 +104,12 @@ static void Meas_RecordStep(uint8_t idx, uint32_t code, uint8_t status, uint8_t 
     } else {
         Meas_StoreCode(idx, 0);
     }
+
+    /* Кормление после каждого шага: максимальный интервал внутри цикла
+          ≈ 120 + 486 = 606 мс << 7 с (ТЗ 2.2.8). */
+       LL_IWDG_ReloadCounter(IWDG);
+
+
 }
 
 static void Meas_Finish(void)
@@ -183,7 +190,7 @@ void MeasureFSM_Start(uint32_t cycle_start_tick)
 
     /* ===== ЦИКЛ 1: REVERSE ===== */
     ADG888_SetPolarity(ADG888_POLARITY_REVERSE);
-    Platform_DelayUs(100000U);
+    Platform_DelayUs(10000U);   /* A: ADG888 tON ~60 нс; 10 мс — запас >10^5 */
 
     /* D22 */
     AD7799_SetPSW(AD7799_DEV_1, 1U);
@@ -241,7 +248,7 @@ void MeasureFSM_Start(uint32_t cycle_start_tick)
 
     /* ===== ЦИКЛ 2: FORWARD ===== */
     ADG888_SetPolarity(ADG888_POLARITY_FORWARD);
-    Platform_DelayUs(100000U);
+    Platform_DelayUs(10000U);   /* A: ADG888 tON ~60 нс; 10 мс — запас >10^5 */
 
     /* D22 */
     AD7799_SetPSW(AD7799_DEV_1, 1U);
@@ -319,7 +326,8 @@ void MeasureFSM_Start(uint32_t cycle_start_tick)
 
 /* ВНИМАНИЕ: блокирующая версия (проверена на плате). Порядок вызовов ключей,
    PSW и все задержки сохранены точно как в работающем варианте.
-   Данные пишутся в s_work (MeasureResult_t) по индексам ТЗ. */
+   Данные пишутся в s_work (MeasureResult_t) по индексам ТЗ.
+   Все шаги  AD7799_FS_16_7HZ кроме 3 W_FWD (AIN1) и 4 W_REV (AIN1) - они на AD7799_FS_417HZ*/
 void MeasureFSM_Task(void)
 {
     uint32_t code;
@@ -332,36 +340,39 @@ void MeasureFSM_Task(void)
          return;
      }
 
+     LL_IWDG_ReloadCounter(IWDG);   /* ТЗ 2.2.8: кормление в Task_Measure */
+
     memset(&s_work, 0, sizeof(s_work));
 
     /* ===== Фаза D22: по ТЗ прямая полярность (W_FWD, B6, B8) =====
        Плата v0.0: мост и SEN приходят на D22 при PB5=1, поэтому REVERSE. */
     ADG888_SetPolarity(ADG888_POLARITY_REVERSE);
-    Platform_DelayUs(100000U);
+    Platform_DelayUs(10000U); /* A: ADG888 tON ~60 нс; 10 мс — запас >10^5 */
 
     AD7799_SetPSW(AD7799_DEV_1, 1U);
     Platform_DelayUs(5000U);
 
     /* Шаг 0: D22 CH7 — монитор AVDD */
     s_step_start = GetTick();
-    AD7799_StartConversion(AD7799_DEV_1,
-        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON), 1U);
+    AD7799_StartConversionFS(AD7799_DEV_1,
+        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON),
+        1U, AD7799_FS_16_7HZ);
     s_last_poll_ms = GetTick();          /* момент первого «готово» */
     ok = AD7799_ReadResult(AD7799_DEV_1, &code, &status);
     Meas_RecordStep(MEAS_STEP_AVDD_D22, code, status, ok);
 
     /* Шаг 1: D22 AIN3 — B8 (температура среды) */
     s_step_start = GetTick();
-    AD7799_StartConversion(AD7799_DEV_1,
-        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN3), 1U);
+    AD7799_StartConversionFS(AD7799_DEV_1,
+        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN3), 1U, AD7799_FS_16_7HZ);
     s_last_poll_ms = GetTick();          /* момент первого «готово» */
     ok = AD7799_ReadResult(AD7799_DEV_1, &code, &status);
     Meas_RecordStep(MEAS_STEP_B8, code, status, ok);
 
     /* Шаг 2: D22 AIN2 — B6 (компенсация D22) */
     s_step_start = GetTick();
-    AD7799_StartConversion(AD7799_DEV_1,
-        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2), 1U);
+    AD7799_StartConversionFS(AD7799_DEV_1,
+        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2), 1U, AD7799_FS_16_7HZ);
     s_last_poll_ms = GetTick();          /* момент первого «готово» */
     ok = AD7799_ReadResult(AD7799_DEV_1, &code, &status);
     AD7799_HoldPSW(AD7799_DEV_1);
@@ -375,20 +386,21 @@ void MeasureFSM_Task(void)
 
     /* Шаг 3: D22 AIN1 — W_FWD (вес, прямая полярность) */
     s_step_start = GetTick();
-    AD7799_StartConversion(AD7799_DEV_1,
-        (uint16_t)(AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1), 1U);
+    AD7799_StartConversionFS(AD7799_DEV_1,
+        (uint16_t)(AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1),
+        1U, AD7799_FS_417HZ);
     s_last_poll_ms = GetTick();          /* момент первого «готово» */
     ok = AD7799_ReadResult(AD7799_DEV_1, &code, &status);
     Meas_RecordStep(MEAS_STEP_W_FWD, code, status, ok);
 
-    Platform_DelayUs(10000U);
-    /* Эксклюзивность PSW: сначала гасим PSW_1, затем коммутируем ключи */
-    AD7799_SetPSW(AD7799_DEV_1, 0U);
+    Platform_DelayUs(1000U);    /* C: PSW_1 уже разомкнут после Single -> 1 мс достаточно */
+       /* Эксклюзивность PSW: сначала гасим PSW_1, затем коммутируем ключи */
+       AD7799_SetPSW(AD7799_DEV_1, 0U);
 
     /* ===== Фаза D23: по ТЗ обратная полярность (W_REV, B7) =====
        Плата v0.0: мост и SEN приходят на D23 при PB5=0, поэтому FORWARD. */
     ADG888_SetPolarity(ADG888_POLARITY_FORWARD);
-    Platform_DelayUs(100000U);
+    Platform_DelayUs(10000U); /* A: ADG888 tON ~60 нс; 10 мс — запас >10^5 */
 
     AD7799_SetPSW(AD7799_DEV_2, 1U);
     Platform_DelayUs(5000U);
@@ -400,24 +412,24 @@ void MeasureFSM_Task(void)
 
     /* Шаг 4: D23 AIN1 — W_REV (вес, обратная полярность) */
     s_step_start = GetTick();
-    AD7799_StartConversion(AD7799_DEV_2,
-        (uint16_t)(AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1), 1U);
+    AD7799_StartConversionFS(AD7799_DEV_2,
+        (uint16_t)(AD7799_CONF_BIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(7) | AD7799_CONF_CH_AIN1), 1U, AD7799_FS_417HZ);
     s_last_poll_ms = GetTick();          /* момент первого «готово» */
     ok = AD7799_ReadResult(AD7799_DEV_2, &code, &status);
     Meas_RecordStep(MEAS_STEP_W_REV, code, status, ok);
 
     /* Шаг 5: D23 AIN2 — B7 (компенсация D23) */
     s_step_start = GetTick();
-    AD7799_StartConversion(AD7799_DEV_2,
-        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2), 1U);
+    AD7799_StartConversionFS(AD7799_DEV_2,
+        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_GAIN(0) | AD7799_CONF_CH_AIN2), 1U, AD7799_FS_16_7HZ);
     s_last_poll_ms = GetTick();          /* момент первого «готово» */
     ok = AD7799_ReadResult(AD7799_DEV_2, &code, &status);
     Meas_RecordStep(MEAS_STEP_B7, code, status, ok);
 
     /* Шаг 6: D23 CH7 — монитор AVDD */
     s_step_start = GetTick();
-    AD7799_StartConversion(AD7799_DEV_2,
-        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON), 1U);
+    AD7799_StartConversionFS(AD7799_DEV_2,
+        (uint16_t)(AD7799_CONF_UNIPOLAR | AD7799_CONF_BUF | AD7799_CONF_CH_AVDD_MON), 1U, AD7799_FS_16_7HZ);
     s_last_poll_ms = GetTick();          /* момент первого «готово» */
     ok = AD7799_ReadResult(AD7799_DEV_2, &code, &status);
     Meas_RecordStep(MEAS_STEP_AVDD_D23, code, status, ok);
@@ -431,13 +443,12 @@ void MeasureFSM_Task(void)
 /* Печать опубликованного результата. Подписи строго по ТЗ:
    D22 — прямая полярность (FWD), D23 — обратная (REV).
    Флаг s_data_ready НЕ сбрасывается здесь: его потребляет SuperCycle_Run()
-   через MeasureFSM_IsDataReady(). Поэтому вызов печати — ДО SuperCycle_Run(). */
+   через MeasureFSM_IsDataReady(). Поэтому вызов печати — ДО SuperCycle_Run().
+	Вызывается из SuperCycle_Run() в ветке IsDataReady: флаг уже потреблён,
+   поэтому проверка s_data_ready здесь не нужна. */
 void MeasureFSM_PrintResult(void)
 {
-    const MeasureResult_t *r;
-
-    if (s_data_ready == 0U) { return; }
-    r = &s_published;
+    const MeasureResult_t *r = &s_published;
 
     USB_FT232_SendString("FORWARD (D22)\r\n");
     USB_FT232_Printf("D22: AVDD=%ld AIN3(B8)=%ld AIN2(B6)=%ld AIN1(W_FWD)=%ld\r\n",

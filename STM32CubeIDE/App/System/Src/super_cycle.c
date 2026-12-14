@@ -7,6 +7,7 @@
 #include "ad7799.h"
 #include "usb_ft232.h"
 #include "measure_fsm.h"
+#include "iwdg.h"
 
 #define SC_ENABLE_MEASURE    1
 #define SC_TIMING_DEMO       0  /* каркас диаграммы больше не нужен */
@@ -22,7 +23,11 @@ static void     Debug_PrintMeasure(const MeasureResult_t *r);
 
 /* Заглушки модулей Этапов 4..7. Слабые символы перекрываются реальными
    реализациями без единой правки планировщика. */
-__attribute__((weak)) void Heater_Task(void) { }
+
+/* Заглушка Heater: кормит IWDG раз в 1 с (ТЗ 2.2.8).
+   Реальная реализация обязана делать то же самое. */
+__attribute__((weak)) void Heater_Task(void) { LL_IWDG_ReloadCounter(IWDG); }
+
 __attribute__((weak)) void Status_Task(void) { }
 __attribute__((weak)) void Comms_Task(void)  { }
 __attribute__((weak)) void Usb_Task(void)    { }
@@ -115,6 +120,7 @@ void SuperCycle_Run(void)
     if (MeasureFSM_IsDataReady() != 0U) {
 #if (SC_DEBUG_MEASURE != 0)
         Debug_PrintMeasure(MeasureFSM_GetResultPtr());
+        MeasureFSM_PrintResult();   /* человекочитаемый блок, подписи по ТЗ */
 #endif
         Measurement_OnResult();   /* далее: weight_math -> accu_logic -> log */
     }

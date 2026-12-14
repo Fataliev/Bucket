@@ -28,7 +28,8 @@ App/Measurement/Src/measure_fsm.o: ../App/Measurement/Src/measure_fsm.c \
  C:/Users/user/Documents/GitHub/Bucket/STM32CubeIDE/Drivers/Inc/adg888.h \
  ../../STM32CubeIDE/Platform/Inc/bsp_gpio.h \
  ../../STM32CubeIDE/Platform/Inc/platform_tick.h \
- ../../STM32CubeIDE/Platform/Inc/usb_ft232.h
+ ../../STM32CubeIDE/Platform/Inc/usb_ft232.h ../../Core/Inc/iwdg.h \
+ ../../Core/Inc/main.h
 ../../STM32CubeIDE/App/Measurement/Inc/measure_fsm.h:
 C:/Users/user/Documents/GitHub/Bucket/STM32CubeIDE/Drivers/Inc/ad7799.h:
 ../../Core/Inc/main.h:
@@ -59,3 +60,5 @@ C:/Users/user/Documents/GitHub/Bucket/STM32CubeIDE/Drivers/Inc/adg888.h:
 ../../STM32CubeIDE/Platform/Inc/bsp_gpio.h:
 ../../STM32CubeIDE/Platform/Inc/platform_tick.h:
 ../../STM32CubeIDE/Platform/Inc/usb_ft232.h:
+../../Core/Inc/iwdg.h:
+../../Core/Inc/main.h:

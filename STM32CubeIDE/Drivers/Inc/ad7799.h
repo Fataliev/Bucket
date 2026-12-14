@@ -32,7 +32,8 @@
 #define AD7799_MODE_CAL_ZERO    0x8000
 #define AD7799_MODE_CAL_FULL    0xA000
 #define AD7799_MODE_PSW_ON      0x1000
-#define AD7799_FS_417HZ         0x000F
+#define AD7799_FS_417HZ         0x000F   /* Table 14: 4.17 Гц, 480 мс, sinc3+avg, 50/60 Гц — ВЕС */
+#define AD7799_FS_16_7HZ        0x000A   /* Table 14: 16.7 Гц, 120 мс, mod.sinc3, 50/60 Гц — RTD/AVDD */
 #define AD7799_MODE_IDLE_OFF    (AD7799_MODE_IDLE | AD7799_FS_417HZ)
 #define AD7799_MODE_IDLE_ON     (AD7799_MODE_IDLE | AD7799_MODE_PSW_ON | AD7799_FS_417HZ)
 #define AD7799_MODE_START       (AD7799_MODE_SINGLE | AD7799_MODE_PSW_ON | AD7799_FS_417HZ)
@@ -112,6 +113,9 @@ uint8_t AD7799_WaitRDY(AD7799_Device_t dev, uint32_t timeout_ms);
 /* Запуск одиночного преобразования. Возвращает сразу, ничего не ждёт.
    psw_on = 1 — оставить питание моста включённым (штатный режим цикла). */
 void    AD7799_StartConversion(AD7799_Device_t dev, uint16_t config, uint8_t psw_on);
+
+/* То же с явным выбором скорости (fs = AD7799_FS_417HZ / AD7799_FS_16_7HZ). */
+void    AD7799_StartConversionFS(AD7799_Device_t dev, uint16_t config, uint8_t psw_on, uint16_t fs);
 
 /* Однократный опрос DOUT/~RDY при опущенном CS. Возвращает 1 если готово.
    ВАЖНО: CS опускается и поднимается внутри функции — при поднятом CS

@@ -185,44 +185,45 @@ static void AD7799_CsSettleDelay(void)
 }
 
 
-/* Запуск одиночного преобразования с ожиданием первого «готово».
-   Возвращается сразу после падения DOUT/~RDY (или по таймауту 600 мс).
-   Время до готовности фиксирует вызывающая сторона (measure_fsm.c),
-   т.к. s_work находится в слое App и драйверу недоступен. */
-void AD7799_StartConversion(AD7799_Device_t dev, uint16_t config, uint8_t psw_on)
+
+
+/* Запуск одиночного преобразования с явной скоростью и ожиданием первого «готово».
+   fs выбирается по каналу: вес — 4.17 Гц, температура/AVDD — 16.7 Гц. */
+void AD7799_StartConversionFS(AD7799_Device_t dev, uint16_t config, uint8_t psw_on, uint16_t fs)
 {
     uint32_t t0;
 
-    /* 1. Конфигурация канала */
     AD7799_WriteConfig(dev, config);
 
     if (psw_on != 0U) {
-        /* 2. Idle + PSW_ON (0x5000): ключ к GND замкнут, конверсия не идёт.
-              Table 12: в Idle бит PSW активен, в Power-Down — игнорируется. */
-        AD7799_WriteMode(dev, 0x500F);
+        /* Idle + PSW_ON: ключ к GND замкнут, конверсия не идёт */
+        AD7799_WriteMode(dev, (uint16_t)(AD7799_MODE_IDLE | AD7799_MODE_PSW_ON | fs));
 
-        /* 3. Settling моста и входных цепей (timing.svg, Блок 3 п.3) */
-        Platform_DelayUs(5000U);
+        /* D: 5 мс -> 1 мс. 5τ моста = 226 Ом x 100 нФ x 5 = 113 мкс, запас 8.8x */
+        Platform_DelayUs(1000U);
 
-        /* 4. Single + PSW_ON (0x3000): старт одиночного преобразования.
-              По завершении АЦП уйдёт в power-down и PSW разомкнётся. */
-        AD7799_WriteMode(dev, 0x300F);
+        /* Single + PSW_ON: 1 мс осциллятор + 2/fADC */
+        AD7799_WriteMode(dev, (uint16_t)(AD7799_MODE_SINGLE | AD7799_MODE_PSW_ON | fs));
     } else {
-        /* Без питания моста — сразу одиночное преобразование */
-        AD7799_WriteMode(dev, 0x200F);
+        AD7799_WriteMode(dev, (uint16_t)(AD7799_MODE_SINGLE | fs));
     }
 
-    /* 5. Опрос DOUT/~RDY раз в 1 мс до первого «готово».
-          CS опускается/поднимается внутри AD7799_IsReady.
-          Таймаут 600 мс согласован с MEAS_RDY_DEADLINE_MS. */
     t0 = GetTick();
     while ((uint32_t)(GetTick() - t0) < 600U) {
-        if (AD7799_IsReady(dev) != 0U) {
-            break;
-        }
+        if (AD7799_IsReady(dev) != 0U) { break; }
         Platform_DelayUs(1000U);
     }
 }
+
+/* Совместимость: прежний вызов = весовая скорость 4.17 Гц */
+void AD7799_StartConversion(AD7799_Device_t dev, uint16_t config, uint8_t psw_on)
+{
+    AD7799_StartConversionFS(dev, config, psw_on, AD7799_FS_417HZ);
+}
+
+
+
+
 
 
 uint8_t AD7799_IsReady(AD7799_Device_t dev)
