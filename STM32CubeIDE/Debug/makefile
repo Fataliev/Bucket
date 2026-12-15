@@ -16,6 +16,7 @@ RM := rm -rf
 -include Application/User/Startup/subdir.mk
 -include Application/User/Core/subdir.mk
 -include App/System/Src/subdir.mk
+-include App/Protocols/Src/subdir.mk
 -include App/Measurement/Src/subdir.mk
 -include objects.mk
 

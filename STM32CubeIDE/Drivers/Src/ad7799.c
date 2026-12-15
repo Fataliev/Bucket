@@ -186,6 +186,8 @@ static void AD7799_CsSettleDelay(void)
 
 
 
+/* Переопределяется в App/System/super_cycle.c. */
+__attribute__((weak)) void AD7799_PollHook(void) { }
 
 /* Запуск одиночного преобразования с явной скоростью и ожиданием первого «готово».
    fs выбирается по каналу: вес — 4.17 Гц, температура/AVDD — 16.7 Гц. */
@@ -209,10 +211,11 @@ void AD7799_StartConversionFS(AD7799_Device_t dev, uint16_t config, uint8_t psw_
     }
 
     t0 = GetTick();
-    while ((uint32_t)(GetTick() - t0) < 600U) {
-        if (AD7799_IsReady(dev) != 0U) { break; }
-        Platform_DelayUs(1000U);
-    }
+     while ((uint32_t)(GetTick() - t0) < 600U) {
+         if (AD7799_IsReady(dev) != 0U) { break; }
+         AD7799_PollHook();      /* пауза 1 мс используется для разбора команд */
+         Platform_DelayUs(1000U);
+     }
 }
 
 /* Совместимость: прежний вызов = весовая скорость 4.17 Гц */

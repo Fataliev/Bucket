@@ -25,7 +25,9 @@
 #include "platform_tick.h"
 #include "periph_spi.h"
 #include "usb_ft232.h"
+#include "usb_ft232.h"
 #include "platform_isr.h"
+#include "periph_usart.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -377,7 +379,7 @@ void USART2_IRQHandler(void)
 void USART3_IRQHandler(void)
 {
   /* USER CODE BEGIN USART3_IRQn 0 */
-
+	  USART3_EXT_IRQHandler();   /* IDLE: конец команды; TC: снятие DE */
   /* USER CODE END USART3_IRQn 0 */
   /* USER CODE BEGIN USART3_IRQn 1 */
 

@@ -40,6 +40,7 @@
 #include "usb_ft232.h"
 #include "super_cycle.h"
 #include "platform_events.h"
+#include "proto_parser.h"
 
 
 #include <stddef.h>
@@ -156,6 +157,11 @@ int main(void)
     SPI_Platform_Init();
     USART_Platform_Init();
     USB_FT232_Init();
+    Proto_BindUsb(USB_FT232_SendString);
+    Proto_ExtInit();   /* RS-485: направление DE, приём DMA, ответ DMA */
+
+
+    /* Proto_BindExt(...) — после привязки USART3, см. п.8 */
 
     USB_FT232_SendString("\r\n=== Bucket boot ===\r\n");
     if (Platform_TickIsRunning() == 0U) {

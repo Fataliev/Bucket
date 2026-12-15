@@ -7,19 +7,29 @@
 #include "ad7799.h"
 #include "usb_ft232.h"
 #include "measure_fsm.h"
+#include "proto_parser.h"
 #include "iwdg.h"
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
 
 #define SC_ENABLE_MEASURE    1
 #define SC_TIMING_DEMO       0  /* каркас диаграммы больше не нужен */
+
 #define SC_DEBUG_HEARTBEAT   0	/* заменяется печатью результата */
 #define SC_DEBUG_MEASURE     1
 #define SC_DEBUG_DIAG        1   /* ВРЕМЕННО: строка [D] раз в 1 с */
 #define SC_DIAG_SPI          1   /* ВРЕМЕННО: печатать состояние AD7799 в середине цикла */
+#define SC_RAW_CACHE_SIZE    384U  /* два [M]-блока ~200 Б + [C] + запас */
+#define SC_FMT_SIZE          192U  /* буфер одной форматированной строки */
 
-#if (SC_DEBUG_MEASURE != 0)
+#define SC_RAW_CACHE_SIZE    384U   /* два [M]-блока ~200 байт + запас на рост счётчиков */
+#define SC_FMT_SIZE          192U   /* буфер одной форматированной строки */
+
 static uint32_t AvddToMv(int32_t code);
 static void     Debug_PrintMeasure(const MeasureResult_t *r);
-#endif
+
 
 /* Заглушки модулей Этапов 4..7. Слабые символы перекрываются реальными
    реализациями без единой правки планировщика. */
@@ -73,7 +83,40 @@ void SuperCycle_Init(void)
     s_meas_active = 0U;
 }
 
-#if (SC_DEBUG_MEASURE != 0)
+
+
+
+/* --- Кэш готового ответа: собирается по факту готовности данных,
+       а не по запросу. На команду остаётся только выдать буфер. --- */
+static char     s_raw_cache[SC_RAW_CACHE_SIZE];
+static uint16_t s_raw_len = 0U;
+static uint8_t  s_capture = 0U;      /* 1 = копить в кэш, 0 = печатать в USB */
+static uint32_t s_cache_builds = 0U; /* сколько раз кэш пересобирался */
+static char     s_fmt[SC_FMT_SIZE];  /* только контекст главного цикла */
+
+static void Dbg_Printf(const char *fmt, ...)
+{
+    va_list ap;
+    int     n;
+
+    va_start(ap, fmt);
+    n = vsnprintf(s_fmt, sizeof(s_fmt), fmt, ap);
+    va_end(ap);
+    if (n <= 0) { return; }
+    if ((uint32_t)n >= sizeof(s_fmt)) { n = (int)sizeof(s_fmt) - 1; }
+
+    if (s_capture != 0U) {
+        if (((uint32_t)s_raw_len + (uint32_t)n) < SC_RAW_CACHE_SIZE) {
+            memcpy(&s_raw_cache[s_raw_len], s_fmt, (size_t)n);
+            s_raw_len = (uint16_t)(s_raw_len + (uint16_t)n);
+            s_raw_cache[s_raw_len] = '\0';
+        }
+    } else {
+        USB_FT232_SendString(s_fmt);
+    }
+}
+
+
 /* Код AVDD-монитора -> милливольты: code/2^24 * 1.17 В * 6 = code * 7020 / 2^24 */
 static uint32_t AvddToMv(int32_t code)
 {
@@ -83,14 +126,14 @@ static uint32_t AvddToMv(int32_t code)
 
 static void Debug_PrintMeasure(const MeasureResult_t *r)
 {
-    USB_FT232_Printf("[M] c=%lu dur=%lu fwd=%06lX rev=%06lX b6=%06lX b8=%06lX b7=%06lX avdd=%lumV/%lumV\r\n",
+	Dbg_Printf("[M] c=%lu dur=%lu fwd=%06lX rev=%06lX b6=%06lX b8=%06lX b7=%06lX avdd=%lumV/%lumV\r\n",
         (unsigned long)MeasureFSM_GetCycleCount(),
         (unsigned long)(r->timestamp - r->cycle_start),
         (unsigned long)r->w_fwd, (unsigned long)r->w_rev,
         (unsigned long)r->b6, (unsigned long)r->b8, (unsigned long)r->b7,
         (unsigned long)AvddToMv(r->avdd_d22), (unsigned long)AvddToMv(r->avdd_d23));
 
-    USB_FT232_Printf("[M] rdy=%u,%u,%u,%u,%u,%u,%u st=%02X,%02X,%02X,%02X,%02X,%02X,%02X mode0=%04X valid=%02X err=%08lX ovr=%lu\r\n",
+	Dbg_Printf("[M] rdy=%u,%u,%u,%u,%u,%u,%u st=%02X,%02X,%02X,%02X,%02X,%02X,%02X mode0=%04X valid=%02X err=%08lX ovr=%lu\r\n",
         r->step_ms[0], r->step_ms[1], r->step_ms[2], r->step_ms[3],
         r->step_ms[4], r->step_ms[5], r->step_ms[6],
         r->step_status[0], r->step_status[1], r->step_status[2], r->step_status[3],
@@ -98,7 +141,7 @@ static void Debug_PrintMeasure(const MeasureResult_t *r)
         r->step_mode[0], r->valid_mask,
         (unsigned long)r->error_mask, (unsigned long)MeasureFSM_GetOverrunCount());
 }
-#endif
+
 
 void SuperCycle_Run(void)
 {
@@ -113,15 +156,27 @@ void SuperCycle_Run(void)
         MeasureFSM_Start(Events_GetCycleStartTick());
     }
 
-    /* 2. Измерительный FSM — прямой вызов вне реестра (ТЗ п.7.2) */
+    /* 2. Приём и разбор команд — ДО измерения: MeasureFSM_Task()
+          блокирует ~1.85 с, ответ не должен ждать его завершения.
+          USB_FT232_Receive() — неблокирующее чтение кольцевого буфера,
+          заполняемого в USB_FT232_IRQHandler(). */
+    {
+        uint8_t  rx_buf[32];
+        uint16_t rx_n = USB_FT232_Receive(rx_buf, (uint16_t)sizeof(rx_buf));
+        if (rx_n > 0U) {
+            Proto_RxPush(PROTO_PORT_USB, rx_buf, rx_n);
+        }
+    }
+    Proto_Task();
+
+    /* 2b. Измерительный FSM — прямой вызов вне реестра (ТЗ п.7.2) */
     MeasureFSM_Task();
+
     s_meas_active = MeasureFSM_IsActive();
 
     if (MeasureFSM_IsDataReady() != 0U) {
-#if (SC_DEBUG_MEASURE != 0)
-        Debug_PrintMeasure(MeasureFSM_GetResultPtr());
-        MeasureFSM_PrintResult();   /* человекочитаемый блок, подписи по ТЗ */
-#endif
+        /* Автопечати нет. Ответ готовим заранее — на запрос уйдёт только выдача. */
+        SuperCycle_BuildRawCache();
         Measurement_OnResult();   /* далее: weight_math -> accu_logic -> log */
     }
 
@@ -152,6 +207,43 @@ void SuperCycle_Run(void)
 
 }
 
+/* Печать сырых кодов по запросу (команда RK). Формат не меняется. */
+void SuperCycle_PrintRaw(void)
+{
+    Debug_PrintMeasure(MeasureFSM_GetResultPtr());
+}
+
+/* Пересборка готового ответа. Вызывается один раз по готовности данных. */
+void SuperCycle_BuildRawCache(void)
+{
+    s_raw_len      = 0U;
+    s_raw_cache[0] = '\0';
+    s_capture      = 1U;
+    Debug_PrintMeasure(MeasureFSM_GetResultPtr());
+    /* Временно: расчётный блок. Переедет в weight_math/calibration. */
+    Dbg_Printf("[C] calc=none\r\n");   /* временно: до weight_math/calibration */
+    s_capture = 0U;
+    s_cache_builds++;
+}
+
+uint32_t SuperCycle_GetCacheBuilds(void) { return s_cache_builds; }
+
+/* Буфер готового ответа. Статический — пригоден для передачи по DMA. */
+const char *SuperCycle_GetRawCache(uint16_t *len)
+{
+    if (len != NULL) { *len = s_raw_len; }
+    return s_raw_cache;
+}
+
+/* Переопределение слабого хука из ad7799.c: в паузах ожидания АЦП
+   принимаем и разбираем команды, не прерывая измерение. */
+void AD7799_PollHook(void)
+{
+    uint8_t  rx_buf[16];
+    uint16_t rx_n = USB_FT232_Receive(rx_buf, (uint16_t)sizeof(rx_buf));
+    if (rx_n > 0U) { Proto_RxPush(PROTO_PORT_USB, rx_buf, rx_n); }
+    Proto_Task();
+}
 
 /* Task_LED, ТЗ 2.10.2. Переедет в App/System/sys_led.c на Этапе 7. */
 static void Task_Led(void)

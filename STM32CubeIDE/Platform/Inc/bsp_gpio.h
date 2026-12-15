@@ -18,6 +18,8 @@ void BSP_CS_PS09_Set(uint8_t state);
 void BSP_PSW_1_Set(uint8_t state);
 void BSP_PSW_2_Set(uint8_t state);
 void BSP_SW_ADC_Set(uint8_t state); // PB5: 0=D22(прямая), 1=D23(обратная)
+void BSP_RS485_DE_Set(uint8_t on);
+void BSP_RS485_DirectionInit(uint8_t iface);
 
 /* Объединённый DOUT/~RDY обоих АЦП на SPI1_MISO (PA6).
    Читать только при опущенном CS конкретного АЦП.

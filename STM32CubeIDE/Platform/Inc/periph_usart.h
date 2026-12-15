@@ -32,6 +32,16 @@ void USART1_TX_DMA_IRQHandler(void);
 void USART2_TX_DMA_IRQHandler(void);
 void USART3_TX_DMA_IRQHandler(void);
 
+/* --- Приём USART3 по DMA + IDLE (SDI-12 / RS-485) ---
+   Коллбэк конца посылки. Из-за кольцевого буфера данные могут прийти
+   двумя сегментами — вызывается до двух раз на одну посылку.
+   ВАЖНО: вызов происходит в контексте прерывания USART3. */
+typedef void (*USART_RxIdleCb_t)(const uint8_t *data, uint16_t len);
+
+void USART_StartRxDma(USART_TypeDef *USARTx, uint8_t *buf, uint16_t size);
+void USART_SetRxIdleCallback(USART_TypeDef *USARTx, USART_RxIdleCb_t cb);
+void USART_SetDeMode(uint8_t on);   /* 1 = RS-485 2 провода, DE управляется */
+void USART3_EXT_IRQHandler(void);   /* IDLE (приём) + TC (конец передачи) */
 
 
 #endif // PERIPH_USART_H

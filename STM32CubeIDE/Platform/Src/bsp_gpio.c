@@ -75,3 +75,39 @@ static inline uint8_t BSP_CS_ADC2_IsActive(void) {
    Читать только при опущенном CS конкретного АЦП.
    PA6 настроен как Floating Input в MX_SPI1_Init — уровень читается корректно. */
 
+
+/* Оба вывода (PB13/PB14) находятся на GPIOB — переключаем одной записью,
+   чтобы DE и ~RE менялись одновременно, без окна «драйвер+приёмник включены». */
+void BSP_RS485_DE_Set(uint8_t on)
+{
+    if (on != 0U) {
+        LL_GPIO_SetOutputPin(USART3_RTS_GPIO_Port, USART3_RTS_Pin | USART3_CTS_Pin);
+    } else {
+        LL_GPIO_ResetOutputPin(USART3_RTS_GPIO_Port, USART3_RTS_Pin | USART3_CTS_Pin);
+    }
+}
+
+/* iface: 1 = RS-485 2 провода (стартуем с приёма), 2 = RS-485 4 провода.
+   Режим GPIO задаём принудительно: USART3 HW flow control должен быть Off,
+   иначе PB13/PB14 останутся в AF и управление DE не сработает. */
+void BSP_RS485_DirectionInit(uint8_t iface)
+{
+    LL_GPIO_InitTypeDef g = {0};
+
+    g.Pin        = USART3_RTS_Pin | USART3_CTS_Pin;
+    g.Mode       = LL_GPIO_MODE_OUTPUT;
+    g.Speed      = LL_GPIO_SPEED_FREQ_LOW;
+    g.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+    g.Pull       = 0U;
+    LL_GPIO_Init(USART3_RTS_GPIO_Port, &g);
+
+    if (iface == 2U) {
+        LL_GPIO_SetOutputPin(USART3_RTS_GPIO_Port, USART3_RTS_Pin);    /* DE = 1 */
+        LL_GPIO_ResetOutputPin(USART3_CTS_GPIO_Port, USART3_CTS_Pin);  /* ~RE = 0 */
+    } else {
+        LL_GPIO_ResetOutputPin(USART3_RTS_GPIO_Port, USART3_RTS_Pin | USART3_CTS_Pin);
+    }
+}
+
+
+

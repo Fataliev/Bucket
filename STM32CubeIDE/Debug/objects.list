@@ -1,4 +1,6 @@
 "./App/Measurement/Src/measure_fsm.o"
+"./App/Protocols/Src/cmd_usb.o"
+"./App/Protocols/Src/proto_parser.o"
 "./App/System/Src/super_cycle.o"
 "./Application/User/Core/adc.o"
 "./Application/User/Core/dma.o"
