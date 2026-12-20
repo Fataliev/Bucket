@@ -28,7 +28,11 @@ App/Protocols/Src/proto_parser.o: ../App/Protocols/Src/proto_parser.c \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_usart.h \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h \
  ../../STM32CubeIDE/Platform/Inc/periph_usart.h \
- ../../STM32CubeIDE/Platform/Inc/bsp_gpio.h
+ ../../STM32CubeIDE/Platform/Inc/bsp_gpio.h \
+ ../../STM32CubeIDE/App/Protocols/Inc/proto_iface.h \
+ ../../STM32CubeIDE/App/Protocols/Inc/proto_ascii.h \
+ ../../STM32CubeIDE/App/Protocols/Inc/proto_sdi12.h \
+ ../../STM32CubeIDE/App/Measurement/Inc/status.h
 ../../STM32CubeIDE/App/Protocols/Inc/proto_parser.h:
 ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h:
 ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h:
@@ -60,3 +64,7 @@ App/Protocols/Src/proto_parser.o: ../App/Protocols/Src/proto_parser.c \
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:
 ../../STM32CubeIDE/Platform/Inc/periph_usart.h:
 ../../STM32CubeIDE/Platform/Inc/bsp_gpio.h:
+../../STM32CubeIDE/App/Protocols/Inc/proto_iface.h:
+../../STM32CubeIDE/App/Protocols/Inc/proto_ascii.h:
+../../STM32CubeIDE/App/Protocols/Inc/proto_sdi12.h:
+../../STM32CubeIDE/App/Measurement/Inc/status.h:

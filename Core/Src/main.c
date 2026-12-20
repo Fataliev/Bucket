@@ -41,6 +41,12 @@
 #include "super_cycle.h"
 #include "platform_events.h"
 #include "proto_parser.h"
+#include "status.h"
+#include "weight_math.h"
+#include "accu_logic.h"
+#include "rtd_temp.h"
+#include "onewire_uart.h"
+#include "lsm303.h"
 
 
 #include <stddef.h>
@@ -175,6 +181,7 @@ int main(void)
 
     /* Причина сброса (ТЗ 2.10.1: биты +4 «сбой питания» / +8 «перезапуск ПО»).
        Читаем ДО сброса флагов, иначе следующий запуск их не увидит. */
+    Status_Init();
     {
         uint32_t csr = RCC->CSR;
         USB_FT232_Printf("Reset: CSR=%08lX [%s%s%s%s%s%s]\r\n",
@@ -185,6 +192,7 @@ int main(void)
             (csr & RCC_CSR_SFTRSTF)  ? "SOFT " : "",
             (csr & RCC_CSR_PORRSTF)  ? "POR "  : "",
             (csr & RCC_CSR_PINRSTF)  ? "PIN "  : "");
+        Status_SetResetCause(csr);   /* +4/+8 в Device Status (до RMVF) */
         RCC->CSR |= RCC_CSR_RMVF;
     }
 
@@ -197,8 +205,13 @@ int main(void)
     BSP_CS_PS09_Set(1);
     ADG888_Init();
 
-    /* --- Приложение: AD7799_Init вызывается ОДИН раз, внутри MeasureFSM_Init --- */
+    /* --- Приложение: AD7799_Init вызывается ОДИН раз, внутрь MeasureFSM_Init --- */
     MeasureFSM_Init();
+    RtdTemp_Init();
+    OW_Init();  // Инициализация 1-Wire для DS18B20
+    Accel_Init();
+    Weight_Init();
+    Accu_Init();
     SuperCycle_Init();
 
     USB_FT232_Printf("D22 ID=0x%02X OFFSET=0x%06lX FS=0x%06lX\r\n",

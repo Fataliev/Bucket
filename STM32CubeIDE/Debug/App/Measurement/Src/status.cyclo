@@ -1,0 +1,12 @@
+../App/Measurement/Src/status.c:30:17:Status_AvddToMv	2
+../App/Measurement/Src/status.c:36:6:Status_Init	1
+../App/Measurement/Src/status.c:49:6:Status_SetResetCause	2
+../App/Measurement/Src/status.c:56:6:Status_ClearResetCause	1
+../App/Measurement/Src/status.c:65:9:Status_ExtBlocked	6
+../App/Measurement/Src/status.c:83:6:Status_Task	1
+../App/Measurement/Src/status.c:89:10:Status_GetHeater	1
+../App/Measurement/Src/status.c:97:10:Status_GetDevice	7
+../App/Measurement/Src/status.c:133:6:Proto_Ascii_GetData	2
+../App/Measurement/Src/status.c:161:6:Proto_Ascii_AccuReset	1
+../App/Measurement/Src/status.c:167:6:Proto_Ascii_HeaterSet	2
+../App/Measurement/Src/status.c:173:6:Measurement_OnResult	3

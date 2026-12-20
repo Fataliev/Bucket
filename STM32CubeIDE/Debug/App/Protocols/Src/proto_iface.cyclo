@@ -1,0 +1,10 @@
+../App/Protocols/Src/proto_iface.c:16:10:Proto_Iface_BaudByIdx	2
+../App/Protocols/Src/proto_iface.c:22:10:Proto_Iface_GetBaud	1
+../App/Protocols/Src/proto_iface.c:27:9:Proto_Iface_GetLine	1
+../App/Protocols/Src/proto_iface.c:28:9:Proto_Iface_GetProto	1
+../App/Protocols/Src/proto_iface.c:29:9:Proto_Iface_GetBaudIdx	1
+../App/Protocols/Src/proto_iface.c:35:6:Proto_Iface_Apply	3
+../App/Protocols/Src/proto_iface.c:57:6:Proto_Iface_Init	3
+../App/Protocols/Src/proto_iface.c:76:9:Proto_Iface_SetLine	3
+../App/Protocols/Src/proto_iface.c:84:9:Proto_Iface_SetProto	3
+../App/Protocols/Src/proto_iface.c:92:9:Proto_Iface_SetBaudIdx	3

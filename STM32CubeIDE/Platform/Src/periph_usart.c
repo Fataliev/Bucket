@@ -1,6 +1,7 @@
 #include "periph_usart.h"
 #include "platform_tick.h"
 #include "bsp_gpio.h"
+#include "stm32f1xx_ll_rcc.h"
 #include <stddef.h>          /* <-- для NULL */
 
 
@@ -225,6 +226,58 @@ uint8_t USART_IsTxBusy(USART_TypeDef *USARTx) {
 void USART_EnableIdleIT(USART_TypeDef *USARTx) {
     LL_USART_ClearFlag_IDLE(USARTx);
     LL_USART_EnableIT_IDLE(USARTx);
+}
+
+/* Runtime-переконфигурация USART3: скорость, длина слова и чётность.
+   Используется для переключения SDI-12 (1200 7E1) <-> RS-485 ASCII (8N1).
+   Приём DMA перезапускается с начала кольцевого буфера. */
+void USART3_SetConfig(uint32_t baud, uint32_t data_width, uint32_t parity)
+{
+    LL_RCC_ClocksTypeDef clocks;
+    uint32_t pclk1;
+    uint8_t  was_busy = tx3_busy;
+    uint32_t t0 = GetTick();
+
+    /* Не рвём текущую передачу: ждём окончания обмена DMA (не дольше 100 мс). */
+    while ((tx3_busy != 0U) && ((uint32_t)(GetTick() - t0) < 100U)) { }
+    if (was_busy != 0U) {
+        t0 = GetTick();
+        while ((LL_USART_IsActiveFlag_TC(USART3) == 0U) &&
+               ((uint32_t)(GetTick() - t0) < 5U)) { }
+        LL_USART_DisableIT_TC(USART3);
+        LL_USART_ClearFlag_TC(USART3);
+        if (s_de_mode != 0U) { BSP_RS485_DE_Set(0U); }
+    }
+
+    /* Останавливаем приём DMA и IDLE до смены формата кадра. */
+    LL_USART_DisableIT_IDLE(USART3);
+    LL_USART_DisableDMAReq_RX(USART3);
+    LL_DMA_DisableChannel(DMA1, LL_DMA_CHANNEL_3);
+    LL_USART_Disable(USART3);
+
+    LL_RCC_GetSystemClocksFreq(&clocks);
+    pclk1 = clocks.PCLK1_Frequency;
+
+    LL_USART_SetBaudRate(USART3, pclk1, baud);
+    LL_USART_SetDataWidth(USART3, data_width);
+    LL_USART_SetParity(USART3, parity);
+    LL_USART_SetStopBitsLength(USART3, LL_USART_STOPBITS_1);
+    LL_USART_SetTransferDirection(USART3, LL_USART_DIRECTION_TX_RX);
+    LL_USART_SetHWFlowCtrl(USART3, LL_USART_HWCONTROL_NONE);
+    LL_USART_ConfigAsyncMode(USART3);
+
+    /* Сбрасываем флаги/байты, принятые на старой скорости. */
+    (void)USART3->SR;
+    (void)USART3->DR;
+    LL_USART_ClearFlag_TC(USART3);
+
+    LL_USART_Enable(USART3);
+
+    if (rx3_buf != NULL) {
+        USART_StartRxDma(USART3, rx3_buf, rx3_size);
+    } else {
+        USART_EnableIdleIT(USART3);
+    }
 }
 
 /* Вызывается из USART3_IRQHandler() в platform_isr.c.

@@ -15,6 +15,6 @@
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_tim.h:2992:22:LL_TIM_ClearFlag_UPDATE	16	static
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_tim.h:3776:22:LL_TIM_GenerateEvent_UPDATE	16	static
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:1102:22:LL_GPIO_AF_RemapPartial1_TIM2	4	static
-C:/Users/user/Documents/GitHub/Bucket/Core/Src/tim.c:28:6:MX_TIM2_Init	80	static
-C:/Users/user/Documents/GitHub/Bucket/Core/Src/tim.c:78:6:MX_TIM3_Init	32	static
-C:/Users/user/Documents/GitHub/Bucket/Core/Src/tim.c:115:6:MX_TIM4_Init	32	static
+D:/GitHub/Bucket/Core/Src/tim.c:28:6:MX_TIM2_Init	80	static
+D:/GitHub/Bucket/Core/Src/tim.c:78:6:MX_TIM3_Init	32	static
+D:/GitHub/Bucket/Core/Src/tim.c:115:6:MX_TIM4_Init	32	static

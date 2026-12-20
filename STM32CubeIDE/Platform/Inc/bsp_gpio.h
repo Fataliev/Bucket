@@ -17,7 +17,7 @@ void BSP_CS_PS09_Set(uint8_t state);
 // Управление питанием тензодатчика (PSW)
 void BSP_PSW_1_Set(uint8_t state);
 void BSP_PSW_2_Set(uint8_t state);
-void BSP_SW_ADC_Set(uint8_t state); // PB5: 0=D22(прямая), 1=D23(обратная)
+void BSP_SW_ADC_Set(uint8_t state); // PB5: 0=D23 к тензодатчику (фаза D23/W_REV), 1=D22 (фаза D22/W_FWD)
 void BSP_RS485_DE_Set(uint8_t on);
 void BSP_RS485_DirectionInit(uint8_t iface);
 

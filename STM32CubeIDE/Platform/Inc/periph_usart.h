@@ -28,6 +28,10 @@ uint8_t USART_IsTxBusy(USART_TypeDef *USARTx);
 // Включение прерывания по IDLE (для приема команд SDI-12/RS-485)
 void USART_EnableIdleIT(USART_TypeDef *USARTx);
 
+/* Runtime-переконфигурация USART3: скорость, длина слова и чётность
+   (LL_USART_DATAWIDTH_8B/9B, LL_USART_PARITY_NONE/EVEN/ODD). 7E1 = 8B+EVEN. */
+void USART3_SetConfig(uint32_t baud, uint32_t data_width, uint32_t parity);
+
 void USART1_TX_DMA_IRQHandler(void);
 void USART2_TX_DMA_IRQHandler(void);
 void USART3_TX_DMA_IRQHandler(void);

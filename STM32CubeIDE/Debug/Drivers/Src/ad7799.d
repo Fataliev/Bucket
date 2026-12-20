@@ -1,6 +1,5 @@
 Drivers/Src/ad7799.o: ../Drivers/Src/ad7799.c \
- C:/Users/user/Documents/GitHub/Bucket/STM32CubeIDE/Drivers/Inc/ad7799.h \
- ../../Core/Inc/main.h \
+ ../../STM32CubeIDE/Drivers/Inc/ad7799.h ../../Core/Inc/main.h \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h \
  ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h \
  ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h \
@@ -27,7 +26,7 @@ Drivers/Src/ad7799.o: ../Drivers/Src/ad7799.c \
  ../../STM32CubeIDE/Platform/Inc/periph_spi.h \
  ../../STM32CubeIDE/Platform/Inc/bsp_gpio.h \
  ../../STM32CubeIDE/Platform/Inc/platform_tick.h
-C:/Users/user/Documents/GitHub/Bucket/STM32CubeIDE/Drivers/Inc/ad7799.h:
+../../STM32CubeIDE/Drivers/Inc/ad7799.h:
 ../../Core/Inc/main.h:
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h:
 ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h:

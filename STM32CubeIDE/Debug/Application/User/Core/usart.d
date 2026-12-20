@@ -1,5 +1,4 @@
-Application/User/Core/usart.o: \
- C:/Users/user/Documents/GitHub/Bucket/Core/Src/usart.c \
+Application/User/Core/usart.o: D:/GitHub/Bucket/Core/Src/usart.c \
  ../../Core/Inc/usart.h ../../Core/Inc/main.h \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h \
  ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h \

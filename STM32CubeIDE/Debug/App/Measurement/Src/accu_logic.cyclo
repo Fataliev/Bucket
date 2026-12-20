@@ -1,0 +1,7 @@
+../App/Measurement/Src/accu_logic.c:14:6:Accu_Init	1
+../App/Measurement/Src/accu_logic.c:23:6:Accu_Update	6
+../App/Measurement/Src/accu_logic.c:44:6:Accu_Reset	2
+../App/Measurement/Src/accu_logic.c:54:9:Accu_GetIntensityMilli	3
+../App/Measurement/Src/accu_logic.c:68:9:Accu_GetRtMilli	1
+../App/Measurement/Src/accu_logic.c:69:9:Accu_GetNrtMilli	1
+../App/Measurement/Src/accu_logic.c:70:9:Accu_GetTotalMilli	1

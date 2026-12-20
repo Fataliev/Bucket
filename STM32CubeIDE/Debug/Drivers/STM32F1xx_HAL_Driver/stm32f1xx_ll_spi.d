@@ -1,5 +1,5 @@
 Drivers/STM32F1xx_HAL_Driver/stm32f1xx_ll_spi.o: \
- C:/Users/user/Documents/GitHub/Bucket/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_ll_spi.c \
+ D:/GitHub/Bucket/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_ll_spi.c \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h \
  ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h \
  ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h \

@@ -24,7 +24,8 @@ Platform/Src/onewire_uart.o: ../Platform/Src/onewire_uart.c \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_rtc.h \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_tim.h \
- ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h \
+ ../../STM32CubeIDE/Platform/Inc/platform_tick.h
 ../../STM32CubeIDE/Platform/Inc/onewire_uart.h:
 ../../STM32CubeIDE/Platform/Inc/periph_usart.h:
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_usart.h:
@@ -51,3 +52,4 @@ Platform/Src/onewire_uart.o: ../Platform/Src/onewire_uart.c \
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_tim.h:
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:
+../../STM32CubeIDE/Platform/Inc/platform_tick.h:

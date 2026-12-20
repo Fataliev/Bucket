@@ -1,0 +1,15 @@
+../App/Protocols/Src/proto_sdi12.c:29:13:Sdi_Send	2
+../App/Protocols/Src/proto_sdi12.c:42:16:Sdi_CmdIs	4
+../App/Protocols/Src/proto_sdi12.c:53:16:Sdi_ReadInt	4
+../App/Protocols/Src/proto_sdi12.c:71:13:Sdi_FmtFixed	12
+../App/Protocols/Src/proto_sdi12.c:120:13:Sdi_FmtSigned	5
+../App/Protocols/Src/proto_sdi12.c:145:13:Sdi_FmtIntensity	4
+../App/Protocols/Src/proto_sdi12.c:165:13:Sdi_FmtAccu	4
+../App/Protocols/Src/proto_sdi12.c:188:13:Sdi_FmtTemp	2
+../App/Protocols/Src/proto_sdi12.c:208:13:Sdi_AnswerId	1
+../App/Protocols/Src/proto_sdi12.c:219:13:Sdi_AnswerMeasure	2
+../App/Protocols/Src/proto_sdi12.c:237:13:Sdi_AnswerData	12
+../App/Protocols/Src/proto_sdi12.c:307:13:Sdi_SaveAndSync	4
+../App/Protocols/Src/proto_sdi12.c:317:16:Sdi_HandleExt	128
+../App/Protocols/Src/proto_sdi12.c:552:6:Proto_Sdi12_Init	1
+../App/Protocols/Src/proto_sdi12.c:558:9:Proto_Sdi12_Handle	29

@@ -64,7 +64,9 @@ uint8_t AD7799_ReadID(AD7799_Device_t dev) {
 
 bool AD7799_CheckID(AD7799_Device_t dev) {
     uint8_t id = AD7799_ReadID(dev);
-    return ((id & 0x0F) == AD7799_ID_AD7799);
+    /* Поддерживаем AD7799 (0x09) и AD7798 (0x08). */
+    return (((id & 0x0F) == AD7799_ID_AD7799) ||
+            ((id & 0x0F) == AD7799_ID_AD7798));
 }
 
 uint16_t AD7799_ReadMode(AD7799_Device_t dev) {
@@ -210,12 +212,18 @@ void AD7799_StartConversionFS(AD7799_Device_t dev, uint16_t config, uint8_t psw_
         AD7799_WriteMode(dev, (uint16_t)(AD7799_MODE_SINGLE | fs));
     }
 
+    /* CS удерживаем низким на всё время ожидания ~RDY: DOUT/~RDY
+       обновляется при CS=0, а частые переключения CS не нужны.
+       Один спад CS на шаг вместо сотен переключений. */
     t0 = GetTick();
-     while ((uint32_t)(GetTick() - t0) < 600U) {
-         if (AD7799_IsReady(dev) != 0U) { break; }
-         AD7799_PollHook();      /* пауза 1 мс используется для разбора команд */
-         Platform_DelayUs(1000U);
-     }
+    AD7799_SelectCS(dev, 0);
+    AD7799_CsSettleDelay();
+    while ((uint32_t)(GetTick() - t0) < 600U) {
+        if (LL_GPIO_IsInputPinSet(GPIOA, LL_GPIO_PIN_6) == 0U) { break; }
+        AD7799_PollHook();      /* пауза 1 мс используется для разбора команд */
+        Platform_DelayUs(1000U);
+    }
+    AD7799_SelectCS(dev, 1);
 }
 
 /* Совместимость: прежний вызов = весовая скорость 4.17 Гц */

@@ -26,12 +26,19 @@ App/System/Src/super_cycle.o: ../App/System/Src/super_cycle.c \
  ../../STM32CubeIDE/Platform/Inc/platform_events.h \
  ../../STM32CubeIDE/Platform/Inc/platform_tick.h \
  ../../STM32CubeIDE/Platform/Inc/bsp_gpio.h \
- C:/Users/user/Documents/GitHub/Bucket/STM32CubeIDE/Drivers/Inc/adg888.h \
- C:/Users/user/Documents/GitHub/Bucket/STM32CubeIDE/Drivers/Inc/ad7799.h \
+ ../../STM32CubeIDE/Drivers/Inc/adg888.h \
+ ../../STM32CubeIDE/Drivers/Inc/ad7799.h \
  ../../STM32CubeIDE/Platform/Inc/usb_ft232.h \
  ../../STM32CubeIDE/App/Measurement/Inc/measure_fsm.h \
  ../../STM32CubeIDE/App/Protocols/Inc/proto_parser.h \
- ../../Core/Inc/iwdg.h ../../Core/Inc/main.h
+ ../../Core/Inc/iwdg.h ../../Core/Inc/main.h \
+ ../../STM32CubeIDE/App/Measurement/Inc/weight_math.h \
+ ../../STM32CubeIDE/App/Measurement/Inc/measure_fsm.h \
+ ../../STM32CubeIDE/App/Measurement/Inc/accu_logic.h \
+ ../../STM32CubeIDE/App/Measurement/Inc/weight_math.h \
+ ../../STM32CubeIDE/App/Measurement/Inc/status.h \
+ ../../STM32CubeIDE/App/Measurement/Inc/rtd_temp.h \
+ ../../STM32CubeIDE/App/System/Inc/config_store.h
 ../../STM32CubeIDE/App/System/Inc/super_cycle.h:
 ../../Core/Inc/main.h:
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h:
@@ -60,10 +67,17 @@ App/System/Src/super_cycle.o: ../App/System/Src/super_cycle.c \
 ../../STM32CubeIDE/Platform/Inc/platform_events.h:
 ../../STM32CubeIDE/Platform/Inc/platform_tick.h:
 ../../STM32CubeIDE/Platform/Inc/bsp_gpio.h:
-C:/Users/user/Documents/GitHub/Bucket/STM32CubeIDE/Drivers/Inc/adg888.h:
-C:/Users/user/Documents/GitHub/Bucket/STM32CubeIDE/Drivers/Inc/ad7799.h:
+../../STM32CubeIDE/Drivers/Inc/adg888.h:
+../../STM32CubeIDE/Drivers/Inc/ad7799.h:
 ../../STM32CubeIDE/Platform/Inc/usb_ft232.h:
 ../../STM32CubeIDE/App/Measurement/Inc/measure_fsm.h:
 ../../STM32CubeIDE/App/Protocols/Inc/proto_parser.h:
 ../../Core/Inc/iwdg.h:
 ../../Core/Inc/main.h:
+../../STM32CubeIDE/App/Measurement/Inc/weight_math.h:
+../../STM32CubeIDE/App/Measurement/Inc/measure_fsm.h:
+../../STM32CubeIDE/App/Measurement/Inc/accu_logic.h:
+../../STM32CubeIDE/App/Measurement/Inc/weight_math.h:
+../../STM32CubeIDE/App/Measurement/Inc/status.h:
+../../STM32CubeIDE/App/Measurement/Inc/rtd_temp.h:
+../../STM32CubeIDE/App/System/Inc/config_store.h:

@@ -1,5 +1,4 @@
-Application/User/Core/rtc.o: \
- C:/Users/user/Documents/GitHub/Bucket/Core/Src/rtc.c \
+Application/User/Core/rtc.o: D:/GitHub/Bucket/Core/Src/rtc.c \
  ../../Core/Inc/rtc.h ../../Core/Inc/main.h \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h \
  ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h \

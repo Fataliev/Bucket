@@ -9,6 +9,11 @@
 #include "measure_fsm.h"
 #include "proto_parser.h"
 #include "iwdg.h"
+#include "weight_math.h"
+#include "accu_logic.h"
+#include "status.h"
+#include "rtd_temp.h"
+#include "config_store.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -21,14 +26,19 @@
 #define SC_DEBUG_MEASURE     1
 #define SC_DEBUG_DIAG        1   /* ВРЕМЕННО: строка [D] раз в 1 с */
 #define SC_DIAG_SPI          1   /* ВРЕМЕННО: печатать состояние AD7799 в середине цикла */
-#define SC_RAW_CACHE_SIZE    384U  /* два [M]-блока ~200 Б + [C] + запас */
-#define SC_FMT_SIZE          192U  /* буфер одной форматированной строки */
+#define SC_RAW_CACHE_SIZE    1024U /* [M0]+[M1]+[C]+[K]+[H] */
+#define SC_FMT_SIZE          256U  /* буфер одной форматированной строки */
 
-#define SC_RAW_CACHE_SIZE    384U   /* два [M]-блока ~200 байт + запас на рост счётчиков */
-#define SC_FMT_SIZE          192U   /* буфер одной форматированной строки */
+#define SC_BLOCK_M0          0U
+#define SC_BLOCK_M1          1U
+#define SC_BLOCK_C           2U
+#define SC_BLOCK_K           3U
+#define SC_BLOCK_H           4U
+#define SC_BLOCK_COUNT       5U
 
 static uint32_t AvddToMv(int32_t code);
-static void     Debug_PrintMeasure(const MeasureResult_t *r);
+static void     Debug_PrintM0(const MeasureResult_t *r);
+static void     Debug_PrintM1(const MeasureResult_t *r);
 
 
 /* Заглушки модулей Этапов 4..7. Слабые символы перекрываются реальными
@@ -93,6 +103,9 @@ static uint16_t s_raw_len = 0U;
 static uint8_t  s_capture = 0U;      /* 1 = копить в кэш, 0 = печатать в USB */
 static uint32_t s_cache_builds = 0U; /* сколько раз кэш пересобирался */
 static char     s_fmt[SC_FMT_SIZE];  /* только контекст главного цикла */
+static uint16_t s_block_off[SC_BLOCK_COUNT];
+static uint16_t s_block_len[SC_BLOCK_COUNT];
+static uint8_t  s_block_present[SC_BLOCK_COUNT];
 
 static void Dbg_Printf(const char *fmt, ...)
 {
@@ -124,16 +137,19 @@ static uint32_t AvddToMv(int32_t code)
     return (uint32_t)(((uint64_t)code * 7020U) >> 24);
 }
 
-static void Debug_PrintMeasure(const MeasureResult_t *r)
+static void Debug_PrintM0(const MeasureResult_t *r)
 {
-	Dbg_Printf("[M] c=%lu dur=%lu fwd=%06lX rev=%06lX b6=%06lX b8=%06lX b7=%06lX avdd=%lumV/%lumV\r\n",
+    Dbg_Printf("[M0];c=%lu;dur_ms=%lu;fwd=0x%06lX;rev=0x%06lX;b6=0x%06lX;b8=0x%06lX;b7=0x%06lX;avdd22_mv=%lu;avdd23_mv=%lu;\r\n",
         (unsigned long)MeasureFSM_GetCycleCount(),
         (unsigned long)(r->timestamp - r->cycle_start),
         (unsigned long)r->w_fwd, (unsigned long)r->w_rev,
         (unsigned long)r->b6, (unsigned long)r->b8, (unsigned long)r->b7,
         (unsigned long)AvddToMv(r->avdd_d22), (unsigned long)AvddToMv(r->avdd_d23));
+}
 
-	Dbg_Printf("[M] rdy=%u,%u,%u,%u,%u,%u,%u st=%02X,%02X,%02X,%02X,%02X,%02X,%02X mode0=%04X valid=%02X err=%08lX ovr=%lu\r\n",
+static void Debug_PrintM1(const MeasureResult_t *r)
+{
+    Dbg_Printf("[M1];rdy0=%u;rdy1=%u;rdy2=%u;rdy3=%u;rdy4=%u;rdy5=%u;rdy6=%u;st0=0x%02X;st1=0x%02X;st2=0x%02X;st3=0x%02X;st4=0x%02X;st5=0x%02X;st6=0x%02X;mode0=0x%04X;valid=0x%02X;err=0x%08lX;ovr=%lu;\r\n",
         r->step_ms[0], r->step_ms[1], r->step_ms[2], r->step_ms[3],
         r->step_ms[4], r->step_ms[5], r->step_ms[6],
         r->step_status[0], r->step_status[1], r->step_status[2], r->step_status[3],
@@ -175,9 +191,10 @@ void SuperCycle_Run(void)
     s_meas_active = MeasureFSM_IsActive();
 
     if (MeasureFSM_IsDataReady() != 0U) {
-        /* Автопечати нет. Ответ готовим заранее — на запрос уйдёт только выдача. */
+        /* Сначала пересчёт веса/накоплений/статусов, затем сборка ответа:
+           [C] должен содержать значения текущего цикла. */
+        Measurement_OnResult();   /* weight_math -> accu_logic -> status */
         SuperCycle_BuildRawCache();
-        Measurement_OnResult();   /* далее: weight_math -> accu_logic -> log */
     }
 
     /* 3. Снимок флагов: одно событие обслуживает несколько задач */
@@ -207,21 +224,107 @@ void SuperCycle_Run(void)
 
 }
 
-/* Печать сырых кодов по запросу (команда RK). Формат не меняется. */
+/* Печать сырых кодов по запросу (старый SuperCycle_PrintRaw). */
 void SuperCycle_PrintRaw(void)
 {
-    Debug_PrintMeasure(MeasureFSM_GetResultPtr());
+    const MeasureResult_t *r = MeasureFSM_GetResultPtr();
+
+    Debug_PrintM0(r);
+    Debug_PrintM1(r);
+}
+
+static void Cache_BeginBlock(uint8_t block)
+{
+    if ((s_capture != 0U) && (block < SC_BLOCK_COUNT)) {
+        s_block_off[block] = s_raw_len;
+        s_block_present[block] = 1U;
+    }
+}
+
+static void Cache_EndBlock(uint8_t block)
+{
+    if ((s_capture != 0U) && (block < SC_BLOCK_COUNT) && (s_block_present[block] != 0U)) {
+        s_block_len[block] = (uint16_t)(s_raw_len - s_block_off[block]);
+    }
 }
 
 /* Пересборка готового ответа. Вызывается один раз по готовности данных. */
 void SuperCycle_BuildRawCache(void)
 {
+    uint8_t i;
+
     s_raw_len      = 0U;
     s_raw_cache[0] = '\0';
-    s_capture      = 1U;
-    Debug_PrintMeasure(MeasureFSM_GetResultPtr());
-    /* Временно: расчётный блок. Переедет в weight_math/calibration. */
-    Dbg_Printf("[C] calc=none\r\n");   /* временно: до weight_math/calibration */
+    for (i = 0U; i < SC_BLOCK_COUNT; i++) {
+        s_block_off[i] = 0U;
+        s_block_len[i] = 0U;
+        s_block_present[i] = 0U;
+    }
+    s_capture = 1U;
+
+    Cache_BeginBlock(SC_BLOCK_M0);
+    Debug_PrintM0(MeasureFSM_GetResultPtr());
+    Cache_EndBlock(SC_BLOCK_M0);
+
+    Cache_BeginBlock(SC_BLOCK_M1);
+    Debug_PrintM1(MeasureFSM_GetResultPtr());
+    Cache_EndBlock(SC_BLOCK_M1);
+
+    Cache_BeginBlock(SC_BLOCK_C);
+    {
+        const WeightState_t  *w   = Weight_Get();
+        const RtdTempState_t *t   = RtdTemp_Get();
+        const ConfigCalib_t  *cal = Config_GetCalib();
+        int32_t tare_g = ((cal != NULL) && (cal->valid != 0U)) ? cal->tare_g : 0;
+        char tb6_s[12];
+        char tb7_s[12];
+        char tb8_s[12];
+
+        if (t->b6_valid != 0U) { snprintf(tb6_s, sizeof(tb6_s), "%ld", (long)t->b6_milli); }
+        else                   { snprintf(tb6_s, sizeof(tb6_s), "ERR"); }
+        if (t->b7_valid != 0U) { snprintf(tb7_s, sizeof(tb7_s), "%ld", (long)t->b7_milli); }
+        else                   { snprintf(tb7_s, sizeof(tb7_s), "ERR"); }
+        if (t->b8_valid != 0U) { snprintf(tb8_s, sizeof(tb8_s), "%ld", (long)t->b8_milli); }
+        else                   { snprintf(tb8_s, sizeof(tb8_s), "ERR"); }
+
+        /* Без %f: newlib-nano; значения в милли-единицах. */
+        Dbg_Printf("[C];wfwd_g=%ld;wrev_g=%ld;wavg_g=%ld;wnet_g=%ld;p_mm_milli=%ld;tlc_mc=%ld;tsrc=%s;tb6_mc=%s;tb7_mc=%s;tb8_mc=%s;tare_g=%ld;int_mm_min_milli=%ld;rt_mm_milli=%ld;nrt_mm_milli=%ld;tot_mm_milli=%ld;dev=%ld;heat=%ld;\r\n",
+            (long)w->w_fwd_g, (long)w->w_rev_g, (long)w->w_avg_g, (long)w->w_net_g,
+            (long)w->p_mm_milli,
+            (long)t->tlc_milli, Temperature_GetSourceName(),
+            tb6_s, tb7_s, tb8_s,
+            (long)tare_g,
+            (long)Accu_GetIntensityMilli(),
+            (long)Accu_GetRtMilli(),
+            (long)Accu_GetNrtMilli(),
+            (long)Accu_GetTotalMilli(),
+            (long)Status_GetDevice(), (long)Status_GetHeater());
+    }
+    Cache_EndBlock(SC_BLOCK_C);
+
+    Cache_BeginBlock(SC_BLOCK_K);
+    {
+        const ConfigCalib_t *cal = Config_GetCalib();
+        uint8_t cal_valid = ((cal != NULL) && (cal->valid != 0U)) ? 1U : 0U;
+
+        if (cal == NULL) {
+            Dbg_Printf("[K];cal=0;off22=0x000000;fs22=0x000000;off23=0x000000;fs23=0x000000;off6=0x000000;fs6=0x000000;off7=0x000000;fs7=0x000000;off8=0x000000;fs8=0x000000;\r\n");
+        } else {
+            Dbg_Printf("[K];cal=%u;off22=0x%06lX;fs22=0x%06lX;off23=0x%06lX;fs23=0x%06lX;off6=0x%06lX;fs6=0x%06lX;off7=0x%06lX;fs7=0x%06lX;off8=0x%06lX;fs8=0x%06lX;\r\n",
+                (unsigned)cal_valid,
+                (unsigned long)(cal->d22_off & 0xFFFFFFU), (unsigned long)(cal->d22_fs & 0xFFFFFFU),
+                (unsigned long)(cal->d23_off & 0xFFFFFFU), (unsigned long)(cal->d23_fs & 0xFFFFFFU),
+                (unsigned long)(cal->b6_off & 0xFFFFFFU),  (unsigned long)(cal->b6_fs & 0xFFFFFFU),
+                (unsigned long)(cal->b7_off & 0xFFFFFFU),  (unsigned long)(cal->b7_fs & 0xFFFFFFU),
+                (unsigned long)(cal->b8_off & 0xFFFFFFU),  (unsigned long)(cal->b8_fs & 0xFFFFFFU));
+        }
+    }
+    Cache_EndBlock(SC_BLOCK_K);
+
+    Cache_BeginBlock(SC_BLOCK_H);
+    Dbg_Printf("[H];impl=0;\r\n");
+    Cache_EndBlock(SC_BLOCK_H);
+
     s_capture = 0U;
     s_cache_builds++;
 }
@@ -233,6 +336,17 @@ const char *SuperCycle_GetRawCache(uint16_t *len)
 {
     if (len != NULL) { *len = s_raw_len; }
     return s_raw_cache;
+}
+
+/* Срез одного блока диагностики (без копирования, внутри s_raw_cache). */
+const char *SuperCycle_GetRawBlock(uint8_t block, uint16_t *len)
+{
+    if ((block >= SC_BLOCK_COUNT) || (s_block_present[block] == 0U)) {
+        if (len != NULL) { *len = 0U; }
+        return NULL;
+    }
+    if (len != NULL) { *len = s_block_len[block]; }
+    return &s_raw_cache[s_block_off[block]];
 }
 
 /* Переопределение слабого хука из ad7799.c: в паузах ожидания АЦП

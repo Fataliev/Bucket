@@ -1,9 +1,13 @@
-#include "proto_parser.h"
+﻿#include "proto_parser.h"
 #include "cmd_usb.h"
 #include "platform_tick.h"
 #include "usb_ft232.h"
 #include "periph_usart.h"
 #include "bsp_gpio.h"
+#include "proto_iface.h"
+#include "proto_ascii.h"
+#include "proto_sdi12.h"
+#include "status.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -15,7 +19,7 @@
 #define PROTO_LINE_IDLE_MS   50U   /* закрытие кадра по паузе, если нет CR/LF */
 #define PROTO_DEBUG_FRAME   0   /* ВРЕМЕННО: дамп принятого кадра, снять после отладки */
 
-#define PROTO_EXT_TX_MAX    384U /* буфер DMA-передачи EXT (>= кэша RK) */
+#define PROTO_EXT_TX_MAX    512U /* буфер DMA-передачи EXT (>= текста HELP) */
 #define PROTO_EXT_RX_MAX    128U /* кольцевой буфер приёма USART3 */
 #define PROTO_EXT_IFACE     1U   /* 1 = RS-485 2 провода, 2 = 4 провода */
 #define PROTO_MIRROR_EXT    1U   /* ВРЕМЕННО: дублировать ответы USB в RS-485 */
@@ -50,7 +54,16 @@ static uint8_t            s_ext_rx[PROTO_EXT_RX_MAX]; /* кольцевой пр
 
 /* Единая таблица команд для USB и EXT. Расширяется без правки парсера. */
 static const Proto_Cmd_t s_cmds[] = {
-    { "RK", CmdUsb_RK },
+    { "RK",   CmdUsb_RK  },
+    { "RK0",  CmdUsb_RK0 },
+    { "RK1",  CmdUsb_RK1 },
+    { "RK2",  CmdUsb_RK2 },
+    { "RK3",  CmdUsb_RK3 },
+    { "TARE", CmdUsb_Tare },
+    { "ACC",  CmdUsb_Acc },
+    { "TILT", CmdUsb_Tilt },
+    { "COMPASS", CmdUsb_Mag },
+    { "HELP", CmdUsb_Help },
 };
 
 static void Proto_QueuePush(Proto_Rx_t *r);
@@ -69,6 +82,7 @@ static void Proto_TxRaw(Proto_Port_t port, const uint8_t *data, uint16_t len)
     if (port == PROTO_PORT_USB) {
         (void)USB_FT232_Transmit(data, len);
     } else {
+        if (Status_ExtBlocked() != 0U) { return; }   /* 5-мин блокировка (ТЗ 2.4.3) */
         if (len > PROTO_EXT_TX_MAX) { len = PROTO_EXT_TX_MAX; }
         if (USART_IsTxBusy(USART3) != 0U) { return; }   /* передатчик занят */
         memcpy(s_ext_tx, data, len);
@@ -98,6 +112,12 @@ void Proto_ExtInit(void)
 
     USART_SetRxIdleCallback(USART3, Proto_ExtRxIdle);
     USART_StartRxDma(USART3, s_ext_rx, (uint16_t)sizeof(s_ext_rx));
+
+    /* Применить настройки интерфейса из EEPROM (по умолчанию RS-485 2 провода,
+       ASCII 9600 8N1; если в EEPROM сохранено иное — оно и применится). */
+    Proto_Iface_Init();
+    Proto_Ascii_Init();
+    Proto_Sdi12_Init();
 }
 
 void Proto_SendString(Proto_Port_t port, const char *s)
@@ -214,6 +234,9 @@ static void Proto_Dispatch(Proto_Port_t port, char *line)
     char    *args;
     uint16_t i;
 
+    /* ТЗ 2.4.3: после подключения USB (DTR# LOW) SDI-12/RS-485 молчат ~5 минут. */
+    if ((port == PROTO_PORT_EXT) && (Status_ExtBlocked() != 0U)) { return; }
+
 #if (PROTO_DEBUG_FRAME != 0)
     /* ВРЕМЕННО: точный состав кадра до любой обработки. */
     {
@@ -230,6 +253,12 @@ static void Proto_Dispatch(Proto_Port_t port, char *line)
         Proto_Printf(port, "[D] len=%u hex=%s\r\n", (unsigned)ln, dbg);
     }
 #endif
+
+    /* 0. SDI-12 (строки с '!') и RS-485 ASCII (Pluvio):
+          M/E/MCRC/ECRC/RPT/R/W/S/I. Вызываем ДО обрезки, чтобы сохранить
+          разделитель-пробел; ASCII строки с '!' игнорирует. */
+    if (Proto_Sdi12_Handle(port, line) != 0U) { return; }
+    if (Proto_Ascii_Handle(port, line) != 0U) { return; }
 
     /* 1. Обрезаем обрамление: все символы <= 0x20 (CR, LF, TAB, пробел, NUL)
           и завершающий '!' в стиле SDI-12. */

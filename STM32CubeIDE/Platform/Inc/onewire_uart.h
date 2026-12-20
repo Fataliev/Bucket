@@ -18,4 +18,13 @@ uint8_t OW_ReadByte(void);
 // Отправка и чтение бита (для поиска ROM)
 uint8_t OW_ReadBit(void);
 
+// Поиск ROM на шине
+uint8_t OW_SearchRom(uint8_t rom[8]);
+
+// CRC8 (Dallas OneWire)
+uint8_t OW_Crc8(const uint8_t *data, uint8_t len);
+
+// Чтение температуры с DS18B20 (результат в тысячных °C)
+uint8_t OW_ReadTemperature(uint8_t rom[8], int32_t *temperature);
+
 #endif // ONEWIRE_UART_H

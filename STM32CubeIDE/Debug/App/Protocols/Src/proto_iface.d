@@ -1,0 +1,58 @@
+App/Protocols/Src/proto_iface.o: ../App/Protocols/Src/proto_iface.c \
+ ../../STM32CubeIDE/App/Protocols/Inc/proto_iface.h \
+ ../../STM32CubeIDE/Platform/Inc/periph_usart.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_usart.h \
+ ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h \
+ ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h \
+ ../../Drivers/CMSIS/Include/core_cm3.h \
+ ../../Drivers/CMSIS/Include/cmsis_version.h \
+ ../../Drivers/CMSIS/Include/cmsis_compiler.h \
+ ../../Drivers/CMSIS/Include/cmsis_gcc.h \
+ ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/system_stm32f1xx.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_dma.h \
+ ../../STM32CubeIDE/Platform/Inc/bsp_gpio.h ../../Core/Inc/main.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_i2c.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_iwdg.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_rcc.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_bus.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_system.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_exti.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_cortex.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_utils.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_pwr.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_rtc.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_tim.h \
+ ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h \
+ ../../STM32CubeIDE/App/System/Inc/config_store.h \
+ ../../STM32CubeIDE/App/Protocols/Inc/proto_parser.h
+../../STM32CubeIDE/App/Protocols/Inc/proto_iface.h:
+../../STM32CubeIDE/Platform/Inc/periph_usart.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_usart.h:
+../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h:
+../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f103xb.h:
+../../Drivers/CMSIS/Include/core_cm3.h:
+../../Drivers/CMSIS/Include/cmsis_version.h:
+../../Drivers/CMSIS/Include/cmsis_compiler.h:
+../../Drivers/CMSIS/Include/cmsis_gcc.h:
+../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/system_stm32f1xx.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_dma.h:
+../../STM32CubeIDE/Platform/Inc/bsp_gpio.h:
+../../Core/Inc/main.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_i2c.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_iwdg.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_rcc.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_bus.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_system.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_exti.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_cortex.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_utils.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_pwr.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_rtc.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_tim.h:
+../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:
+../../STM32CubeIDE/App/System/Inc/config_store.h:
+../../STM32CubeIDE/App/Protocols/Inc/proto_parser.h:

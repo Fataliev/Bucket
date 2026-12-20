@@ -1,5 +1,4 @@
-Application/User/Core/dma.o: \
- C:/Users/user/Documents/GitHub/Bucket/Core/Src/dma.c \
+Application/User/Core/dma.o: D:/GitHub/Bucket/Core/Src/dma.c \
  ../../Core/Inc/dma.h ../../Core/Inc/main.h \
  ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h \
  ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include/stm32f1xx.h \

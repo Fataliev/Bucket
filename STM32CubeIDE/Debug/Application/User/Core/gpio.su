@@ -7,4 +7,4 @@
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:804:22:LL_GPIO_SetOutputPin	16	static
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:833:22:LL_GPIO_ResetOutputPin	16	static
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:2268:22:LL_GPIO_AF_SetEXTISource	24	static,ignoring_inline_asm
-C:/Users/user/Documents/GitHub/Bucket/Core/Src/gpio.c:42:6:MX_GPIO_Init	40	static
+D:/GitHub/Bucket/Core/Src/gpio.c:42:6:MX_GPIO_Init	40	static

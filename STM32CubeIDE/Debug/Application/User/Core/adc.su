@@ -5,4 +5,4 @@
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h:2131:22:LL_ADC_REG_SetSequencerRanks	40	static,ignoring_inline_asm
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_adc.h:2837:22:LL_ADC_SetChannelSamplingTime	56	static,ignoring_inline_asm
 ../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_bus.h:763:22:LL_APB2_GRP1_EnableClock	24	static
-C:/Users/user/Documents/GitHub/Bucket/Core/Src/adc.c:28:6:MX_ADC1_Init	64	static
+D:/GitHub/Bucket/Core/Src/adc.c:28:6:MX_ADC1_Init	64	static

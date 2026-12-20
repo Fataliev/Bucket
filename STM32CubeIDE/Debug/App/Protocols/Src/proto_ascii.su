@@ -1,0 +1,16 @@
+../App/Protocols/Src/proto_ascii.c:28:28:Proto_Ascii_GetData	16	static
+../App/Protocols/Src/proto_ascii.c:37:28:Proto_Ascii_AccuReset	16	static
+../App/Protocols/Src/proto_ascii.c:42:28:Proto_Ascii_HeaterSet	16	static
+../App/Protocols/Src/proto_ascii.c:48:10:Proto_Ascii_Crc16	24	static
+../App/Protocols/Src/proto_ascii.c:70:6:Proto_Ascii_FmtMilli	48	static
+../App/Protocols/Src/proto_ascii.c:105:6:Proto_Ascii_FmtInt	24	static
+../App/Protocols/Src/proto_ascii.c:115:17:Ascii_Append	32	static
+../App/Protocols/Src/proto_ascii.c:126:13:Ascii_Send	16	static
+../App/Protocols/Src/proto_ascii.c:133:17:Ascii_BuildPayload	64	static
+../App/Protocols/Src/proto_ascii.c:166:13:Ascii_ApplyUnits	304	static
+../App/Protocols/Src/proto_ascii.c:198:13:Ascii_AnswerMeas	368	static
+../App/Protocols/Src/proto_ascii.c:234:13:Ascii_AnswerText	24	static
+../App/Protocols/Src/proto_ascii.c:245:16:Ascii_CharUpper	16	static
+../App/Protocols/Src/proto_ascii.c:251:16:Ascii_StartsWith	24	static
+../App/Protocols/Src/proto_ascii.c:262:6:Proto_Ascii_Init	4	static
+../App/Protocols/Src/proto_ascii.c:268:9:Proto_Ascii_Handle	312	static
