@@ -9,16 +9,11 @@
 #include <stddef.h>
 
 static const char s_help_text[] =
-    "HELP - this list\r\n"
-    "RK / RK0 - raw measurement blocks [M0] + [M1]\r\n"
-    "RK1 - calculated block [C]\r\n"
-    "RK2 - calibration block [K]\r\n"
-    "RK3 - heating block [H]\r\n"
-    "TARE - save current weight as tare (EEPROM)\r\n"
-    "ACC - read accelerometer (LSM303DLHC 0x19)\r\n"
-    "TILT - accelerometer tilt flag/angle\r\n"
-    "COMPASS - read magnetometer (LSM303DLHC 0x1E)\r\n"
-    "RS-485 ASCII: M E MCRC ECRC RPT R W S I\r\n"
+    "HELP\r\n"
+    "RK/RK0 raw [M0][M1]; RK1 calc [C]; RK2 cal [K]; RK3 heat [H]\r\n"
+    "TARE - save tare (EEPROM)\r\n"
+    "ACC/TILT/COMPASS - LSM303DLHC 0x19/0x1E\r\n"
+    "RS-485: M E MCRC ECRC RPT R W S I\r\n"
     "SDI-12: a! aI! aAb! aM! aMC! aC! aCC! aD0!..aD2! aO*\r\n";
 
 void CmdUsb_Help(Proto_Port_t port, const char *args)
@@ -41,7 +36,7 @@ static void CmdUsb_RKSendBlock(Proto_Port_t port, uint8_t block)
 static void CmdUsb_RKNoData(Proto_Port_t port)
 {
     Proto_Printf(port,
-        "[E];no_data;builds=%lu;start=%lu;done=%lu;act=%u;ovr=%lu;\r\n",
+        "[E],no_data,builds=%lu,start=%lu,done=%lu,act=%u,ovr=%lu,\r\n",
         (unsigned long)SuperCycle_GetCacheBuilds(),
         (unsigned long)SuperCycle_GetCycleCount(),
         (unsigned long)MeasureFSM_GetCycleCount(),
@@ -105,22 +100,24 @@ void CmdUsb_RK(Proto_Port_t port, const char *args)
 
 void CmdUsb_Tare(Proto_Port_t port, const char *args)
 {
-    const WeightState_t *w = Weight_Get();
     int32_t tare;
     uint8_t ok;
     (void)args;
 
-    if (w == NULL) {
+    /* Тара = текущее показание (усреднение убрано). */
+    ok = Weight_GetTareValue(&tare);
+    if (ok == 0U) {
+        Proto_Printf(port, "[E] tare not ready;stale=%u\r\n",
+            (unsigned)Weight_Get()->stale);
+        return;
+    }
+    ok = Config_SetTare(tare);   /* только ОЗУ (I2C/EEPROM не используется) */
+    if (ok == 0U) {
         Proto_SendLine(port, "[E] tare failed");
         return;
     }
-    tare = w->w_avg_g;
-    ok = Config_SetTare(tare);
-    Weight_Init();
-    if (ok == 0U) {
-        Proto_Printf(port, "[W] tare_g=%ld saved=0\r\n", (long)tare);
-        return;
-    }
+    Weight_ApplyTare(tare);      /* wavg=tare: wnet=0, p=0 */
+    Weight_ReloadCalib();
     Proto_Printf(port, "[T] tare_g=%ld\r\n", (long)tare);
 }
 

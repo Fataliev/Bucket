@@ -1,4 +1,4 @@
-../Platform/Src/platform_events.c:8:6:Events_Init	2
+../Platform/Src/platform_events.c:8:6:Events_Init	1
 ../Platform/Src/platform_events.c:18:6:Events_Set	2
 ../Platform/Src/platform_events.c:26:9:Events_Consume	2
 ../Platform/Src/platform_events.c:40:9:Events_IsPending	2

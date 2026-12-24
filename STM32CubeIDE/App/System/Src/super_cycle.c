@@ -27,7 +27,7 @@
 #define SC_DEBUG_DIAG        1   /* ВРЕМЕННО: строка [D] раз в 1 с */
 #define SC_DIAG_SPI          1   /* ВРЕМЕННО: печатать состояние AD7799 в середине цикла */
 #define SC_RAW_CACHE_SIZE    1024U /* [M0]+[M1]+[C]+[K]+[H] */
-#define SC_FMT_SIZE          256U  /* буфер одной форматированной строки */
+#define SC_FMT_SIZE          384U  /* буфер одной форматированной строки */
 
 #define SC_BLOCK_M0          0U
 #define SC_BLOCK_M1          1U
@@ -137,9 +137,17 @@ static uint32_t AvddToMv(int32_t code)
     return (uint32_t)(((uint64_t)code * 7020U) >> 24);
 }
 
+/* Милли-единицы -> строка вида "37.280" / "-12.345" / "0.000". */
+static void FormatMilli3(char *out, size_t out_size, int32_t milli)
+{
+    int32_t a = (milli < 0) ? -milli : milli;
+    snprintf(out, out_size, "%s%ld.%03ld",
+             (milli < 0) ? "-" : "", (long)(a / 1000), (long)(a % 1000));
+}
+
 static void Debug_PrintM0(const MeasureResult_t *r)
 {
-    Dbg_Printf("[M0];c=%lu;dur_ms=%lu;fwd=0x%06lX;rev=0x%06lX;b6=0x%06lX;b8=0x%06lX;b7=0x%06lX;avdd22_mv=%lu;avdd23_mv=%lu;\r\n",
+    Dbg_Printf("[M0],c=%lu,dur_ms=%lu,fwd=0x%06lX,rev=0x%06lX,b6=0x%06lX,b8=0x%06lX,b7=0x%06lX,avdd22_mv=%lu,avdd23_mv=%lu,\r\n",
         (unsigned long)MeasureFSM_GetCycleCount(),
         (unsigned long)(r->timestamp - r->cycle_start),
         (unsigned long)r->w_fwd, (unsigned long)r->w_rev,
@@ -149,7 +157,7 @@ static void Debug_PrintM0(const MeasureResult_t *r)
 
 static void Debug_PrintM1(const MeasureResult_t *r)
 {
-    Dbg_Printf("[M1];rdy0=%u;rdy1=%u;rdy2=%u;rdy3=%u;rdy4=%u;rdy5=%u;rdy6=%u;st0=0x%02X;st1=0x%02X;st2=0x%02X;st3=0x%02X;st4=0x%02X;st5=0x%02X;st6=0x%02X;mode0=0x%04X;valid=0x%02X;err=0x%08lX;ovr=%lu;\r\n",
+    Dbg_Printf("[M1],rdy0=%u,rdy1=%u,rdy2=%u,rdy3=%u,rdy4=%u,rdy5=%u,rdy6=%u,st0=0x%02X,st1=0x%02X,st2=0x%02X,st3=0x%02X,st4=0x%02X,st5=0x%02X,st6=0x%02X,mode0=0x%04X,valid=0x%02X,err=0x%08lX,ovr=%lu,\r\n",
         r->step_ms[0], r->step_ms[1], r->step_ms[2], r->step_ms[3],
         r->step_ms[4], r->step_ms[5], r->step_ms[6],
         r->step_status[0], r->step_status[1], r->step_status[2], r->step_status[3],
@@ -276,29 +284,40 @@ void SuperCycle_BuildRawCache(void)
         const RtdTempState_t *t   = RtdTemp_Get();
         const ConfigCalib_t  *cal = Config_GetCalib();
         int32_t tare_g = ((cal != NULL) && (cal->valid != 0U)) ? cal->tare_g : 0;
-        char tb6_s[12];
-        char tb7_s[12];
-        char tb8_s[12];
+        char tlc_s[16];
+        char tb6_s[16];
+        char tb7_s[16];
+        char tb8_s[16];
+        char pmm_s[16];
+        char int_s[16];
+        char rt_s[16];
+        char nrt_s[16];
+        char tot_s[16];
 
-        if (t->b6_valid != 0U) { snprintf(tb6_s, sizeof(tb6_s), "%ld", (long)t->b6_milli); }
+        FormatMilli3(tlc_s, sizeof(tlc_s), (int32_t)t->tlc_milli);
+        if (t->b6_valid != 0U) { FormatMilli3(tb6_s, sizeof(tb6_s), (int32_t)t->b6_milli); }
         else                   { snprintf(tb6_s, sizeof(tb6_s), "ERR"); }
-        if (t->b7_valid != 0U) { snprintf(tb7_s, sizeof(tb7_s), "%ld", (long)t->b7_milli); }
+        if (t->b7_valid != 0U) { FormatMilli3(tb7_s, sizeof(tb7_s), (int32_t)t->b7_milli); }
         else                   { snprintf(tb7_s, sizeof(tb7_s), "ERR"); }
-        if (t->b8_valid != 0U) { snprintf(tb8_s, sizeof(tb8_s), "%ld", (long)t->b8_milli); }
+        if (t->b8_valid != 0U) { FormatMilli3(tb8_s, sizeof(tb8_s), (int32_t)t->b8_milli); }
         else                   { snprintf(tb8_s, sizeof(tb8_s), "ERR"); }
+        FormatMilli3(pmm_s, sizeof(pmm_s), (int32_t)w->p_mm_milli);
+        FormatMilli3(int_s, sizeof(int_s), (int32_t)Accu_GetIntensityMilli());
+        FormatMilli3(rt_s, sizeof(rt_s), (int32_t)Accu_GetRtMilli());
+        FormatMilli3(nrt_s, sizeof(nrt_s), (int32_t)Accu_GetNrtMilli());
+        FormatMilli3(tot_s, sizeof(tot_s), (int32_t)Accu_GetTotalMilli());
 
-        /* Без %f: newlib-nano; значения в милли-единицах. */
-        Dbg_Printf("[C];wfwd_g=%ld;wrev_g=%ld;wavg_g=%ld;wnet_g=%ld;p_mm_milli=%ld;tlc_mc=%ld;tsrc=%s;tb6_mc=%s;tb7_mc=%s;tb8_mc=%s;tare_g=%ld;int_mm_min_milli=%ld;rt_mm_milli=%ld;nrt_mm_milli=%ld;tot_mm_milli=%ld;dev=%ld;heat=%ld;\r\n",
+        /* Без %f: newlib-nano; все milli-значения с точкой (37.280 / 1.900). */
+        Dbg_Printf("[C],wfwd_g=%ld,wrev_g=%ld,wavg_g=%ld,wnet_g=%ld,p_mm_milli=%s,tlc_mc=%s,tsrc=%s,tb6_mc=%s,tb7_mc=%s,tb8_mc=%s,tare_g=%ld,int_mm_min_milli=%s,rt_mm_milli=%s,nrt_mm_milli=%s,tot_mm_milli=%s,dev=%ld,heat=%ld,ok=%u,flags=0x%04X,filt_n=%u,stale=%u,\r\n",
             (long)w->w_fwd_g, (long)w->w_rev_g, (long)w->w_avg_g, (long)w->w_net_g,
-            (long)w->p_mm_milli,
-            (long)t->tlc_milli, Temperature_GetSourceName(),
+            pmm_s,
+            tlc_s, Temperature_GetSourceName(),
             tb6_s, tb7_s, tb8_s,
             (long)tare_g,
-            (long)Accu_GetIntensityMilli(),
-            (long)Accu_GetRtMilli(),
-            (long)Accu_GetNrtMilli(),
-            (long)Accu_GetTotalMilli(),
-            (long)Status_GetDevice(), (long)Status_GetHeater());
+            int_s, rt_s, nrt_s, tot_s,
+            (long)Status_GetDevice(), (long)Status_GetHeater(),
+            (unsigned)w->accepted, (unsigned)w->flags,
+            (unsigned)w->filter_n, (unsigned)w->stale);
     }
     Cache_EndBlock(SC_BLOCK_C);
 
@@ -308,9 +327,9 @@ void SuperCycle_BuildRawCache(void)
         uint8_t cal_valid = ((cal != NULL) && (cal->valid != 0U)) ? 1U : 0U;
 
         if (cal == NULL) {
-            Dbg_Printf("[K];cal=0;off22=0x000000;fs22=0x000000;off23=0x000000;fs23=0x000000;off6=0x000000;fs6=0x000000;off7=0x000000;fs7=0x000000;off8=0x000000;fs8=0x000000;\r\n");
+            Dbg_Printf("[K],cal=0,off22=0x000000,fs22=0x000000,off23=0x000000,fs23=0x000000,off6=0x000000,fs6=0x000000,off7=0x000000,fs7=0x000000,off8=0x000000,fs8=0x000000,\r\n");
         } else {
-            Dbg_Printf("[K];cal=%u;off22=0x%06lX;fs22=0x%06lX;off23=0x%06lX;fs23=0x%06lX;off6=0x%06lX;fs6=0x%06lX;off7=0x%06lX;fs7=0x%06lX;off8=0x%06lX;fs8=0x%06lX;\r\n",
+            Dbg_Printf("[K],cal=%u,off22=0x%06lX,fs22=0x%06lX,off23=0x%06lX,fs23=0x%06lX,off6=0x%06lX,fs6=0x%06lX,off7=0x%06lX,fs7=0x%06lX,off8=0x%06lX,fs8=0x%06lX,\r\n",
                 (unsigned)cal_valid,
                 (unsigned long)(cal->d22_off & 0xFFFFFFU), (unsigned long)(cal->d22_fs & 0xFFFFFFU),
                 (unsigned long)(cal->d23_off & 0xFFFFFFU), (unsigned long)(cal->d23_fs & 0xFFFFFFU),
@@ -322,7 +341,7 @@ void SuperCycle_BuildRawCache(void)
     Cache_EndBlock(SC_BLOCK_K);
 
     Cache_BeginBlock(SC_BLOCK_H);
-    Dbg_Printf("[H];impl=0;\r\n");
+    Dbg_Printf("[H],impl=0,\r\n");
     Cache_EndBlock(SC_BLOCK_H);
 
     s_capture = 0U;

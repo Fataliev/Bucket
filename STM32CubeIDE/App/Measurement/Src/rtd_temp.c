@@ -52,13 +52,13 @@ static int32_t Rtd_ClampTemp(int32_t t)
 
 /* R (мОм) -> температура (тысячные C) по таблице с линейной интерполяцией.
    Возвращает 1, если R в диапазоне таблицы. */
-static uint8_t Rtd_RToTemp(int64_t r_mohm, int32_t *t_milli)
+static uint8_t Rtd_RToTemp(uint64_t r_mohm, int32_t *t_milli)
 {
     uint32_t lo = 0U;
     uint32_t hi = (uint32_t)(RTD_TABLE_LEN - 1U);
 
-    if ((r_mohm < (int64_t)s_pt1000_mohm[0]) ||
-        (r_mohm > (int64_t)s_pt1000_mohm[hi])) {
+    if ((r_mohm < (uint64_t)s_pt1000_mohm[0]) ||
+        (r_mohm > (uint64_t)s_pt1000_mohm[hi])) {
         *t_milli = 0;
         return 0U;
     }
@@ -66,27 +66,26 @@ static uint8_t Rtd_RToTemp(int64_t r_mohm, int32_t *t_milli)
     /* Бинарный поиск интервала [lo, lo+1]. */
     while ((hi - lo) > 1U) {
         uint32_t mid = (lo + hi) / 2U;
-        if (r_mohm >= (int64_t)s_pt1000_mohm[mid]) { lo = mid; }
+        if (r_mohm >= (uint64_t)s_pt1000_mohm[mid]) { lo = mid; }
         else                                        { hi = mid; }
     }
 
-    if (r_mohm == (int64_t)s_pt1000_mohm[lo]) {
+    if (r_mohm == (uint64_t)s_pt1000_mohm[lo]) {
         *t_milli = (int32_t)(-40000L + (int32_t)lo * 1000L);
         return 1U;
     }
 
     {
-        int64_t r0 = (int64_t)s_pt1000_mohm[lo];
-        int64_t dr = (int64_t)s_pt1000_mohm[lo + 1U] - r0;
-        int64_t frac;
+        uint64_t r0 = (uint64_t)s_pt1000_mohm[lo];
+        uint64_t dr = (uint64_t)s_pt1000_mohm[lo + 1U] - r0;
+        uint64_t frac;
 
-        if (dr <= 0) {
+        if (dr == 0ULL) {
             *t_milli = 0;
             return 0U;
         }
-        frac = ((r_mohm - r0) * 1000LL + (dr / 2LL)) / dr;
-        if (frac < 0LL)    { frac = 0LL; }
-        if (frac > 1000LL) { frac = 1000LL; }
+        frac = ((r_mohm - r0) * 1000ULL + (dr / 2ULL)) / dr;
+        if (frac > 1000ULL) { frac = 1000ULL; }
         *t_milli = Rtd_ClampTemp(-40000L + (int32_t)lo * 1000L + (int32_t)frac);
     }
     return 1U;
@@ -97,7 +96,7 @@ static uint8_t Rtd_CodeToTemp(uint32_t code, int32_t alpha_milli, int32_t *t_mil
 {
     int64_t den;
     int64_t num;
-    int64_t r_mohm;
+    uint64_t r_mohm;
 
     // Для проверки кода валиден
     if ((code == 0U) || (code >= 0x00FFFFFFU)) {
@@ -112,10 +111,10 @@ static uint8_t Rtd_CodeToTemp(uint32_t code, int32_t alpha_milli, int32_t *t_mil
     }
     
     num = RTD_R_SERIES_MOHM * 1000LL * (int64_t)code;   /* 24e9 * code */
-    r_mohm = num / den;
+    r_mohm = (uint64_t)num / (uint64_t)den;
     
     // Добавим проверку на корректность вычисленной R
-    if (r_mohm <= 0LL) {
+    if (r_mohm == 0ULL) {
         *t_milli = 0;
         return 0U;
     }
@@ -130,25 +129,25 @@ static uint8_t Rtd_CodeToTemp(uint32_t code, int32_t alpha_milli, int32_t *t_mil
 /* B8: Vb/V5 = Va/V5 + (Udiff/Vref)/(1+2*R90/R92); Vref=V5 номинально. */
 static uint8_t Rtd_B8CodeToTemp(uint32_t code, int32_t *t_milli)
 {
-    int64_t x_scaled;
-    int64_t y_scaled;
-    int64_t r_mohm;
+    uint64_t x_scaled;
+    uint64_t y_scaled;
+    uint64_t r_mohm;
 
     if ((code == 0U) || (code >= 0x00FFFFFFU)) {
         *t_milli = 0;
         return 0U;
     }
-    x_scaled = ((int64_t)code * B8_SCALE) / RTD_ADC_FULL;
-    if (x_scaled <= 0LL) {
+    x_scaled = ((uint64_t)code * (uint64_t)B8_SCALE) / (uint64_t)RTD_ADC_FULL;
+    if (x_scaled == 0ULL) {
         *t_milli = 0;
         return 0U;
     }
-    y_scaled = B8_VA_SCALE_1E6 + (x_scaled * 1000LL) / B8_DIFF_GAIN;
-    if ((y_scaled <= 0LL) || (y_scaled >= B8_SCALE)) {
+    y_scaled = B8_VA_SCALE_1E6 + (x_scaled * 1000ULL) / (uint64_t)B8_DIFF_GAIN;
+    if ((y_scaled == 0ULL) || (y_scaled >= (uint64_t)B8_SCALE)) {
         *t_milli = 0;
         return 0U;
     }
-    r_mohm = (B8_R95_OHM * 1000LL * (B8_SCALE - y_scaled)) / y_scaled;
+    r_mohm = ((uint64_t)B8_R95_OHM * 1000ULL * ((uint64_t)B8_SCALE - y_scaled)) / y_scaled;
     if (Rtd_RToTemp(r_mohm, t_milli) == 0U) {
         *t_milli = 0;
         return 0U;

@@ -20,14 +20,19 @@ typedef struct {
     int32_t  p_mm_milli;      /* уровень ведра, тысячные мм (W_net / 20 г)  */
     int32_t  delta_mm_milli;  /* принятая положительная дельта, тысячные мм */
     int32_t  tlc_c_milli;     /* температура тензодатчика, тысячные °C      */
-    uint16_t flags;           /* биты WEIGHT_DEV_*                          */
+    uint16_t flags;           /* биты WEIGHT_DEV_* (текущий цикл)         */
     uint8_t  accepted;        /* 1 = измерение принято как достоверное      */
     uint8_t  emptying;        /* 1 = в этом цикле обнаружено опорожнение    */
-    uint8_t  calibrated;      /* 1 = есть калибровка/тара (пока всегда 0)   */
+    uint8_t  calibrated;      /* 1 = есть калибровка/тара (в ОЗУ)             */
+    uint8_t  filter_n;        /* отсчётов в окне фильтра (0..10)            */
+    uint8_t  stale;           /* циклов подряд без принятого измерения      */
 } WeightState_t;
 
 void                   Weight_Init(void);
 void                   Weight_Update(const MeasureResult_t *r);
 const WeightState_t   *Weight_Get(void);
+uint8_t                Weight_GetTareValue(int32_t *tare_g); /* 1 = есть принятый цикл  */
+void                   Weight_ApplyTare(int32_t value);      /* применить тару (wnet=0) */
+void                   Weight_ReloadCalib(void);             /* перечитать тару из ОЗУ   */
 
 #endif /* WEIGHT_MATH_H */

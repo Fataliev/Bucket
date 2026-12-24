@@ -75,7 +75,9 @@ static void Cfg_Abort(void)
 }
 
 /* Восстановление I2C1 при зависании: 9 импульсов SCL (bit-bang) + STOP,
-   затем программный сброс периферии. Нужно, если EEPROM удерживает SDA. */
+   полный сброс периферии через RCC (APB1RSTR) и реинициализация.
+   Нужно, если EEPROM удерживает SDA или BUSY/STOP залипли: PE=0/1
+   недостаточно (проверено на стенде — см. Acc_BusRecover в lsm303.c). */
 static void Cfg_BusRecover(void)
 {
     uint32_t t0;
@@ -104,9 +106,13 @@ static void Cfg_BusRecover(void)
     t0 = GetTick();
     while ((uint32_t)(GetTick() - t0) < 1U) { }
 
-    /* Вернуть AF open-drain и переинициализировать I2C1 (SWRST сбрасывает
-       CCR/TRISE/CR2, поэтому одной установки PE недостаточно). */
+    /* Полный сброс периферии через RCC, вернуть AF open-drain и
+       переинициализировать I2C1; сбросить остаточные флаги. */
+    LL_APB1_GRP1_ForceReset(LL_APB1_GRP1_PERIPH_I2C1);
+    LL_APB1_GRP1_ReleaseReset(LL_APB1_GRP1_PERIPH_I2C1);
     MX_I2C1_Init();
+    LL_I2C_ClearFlag_AF(I2C1);
+    LL_I2C_ClearFlag_ADDR(I2C1);
     t0 = GetTick();
     while ((uint32_t)(GetTick() - t0) < 2U) { }
 }
@@ -561,7 +567,9 @@ uint8_t Config_SetTare(int32_t tare_g)
     (void)Config_GetCalib();   /* гарантирует загрузку блока из EEPROM */
     s_calib.tare_g = tare_g;
     s_calib.valid = 1U;
-    return Config_SaveCalib();
+    /* I2C1/EEPROM временно не используется: тара хранится только в ОЗУ,
+       в EEPROM не пишем (Config_SaveCalib не вызываем). */
+    return 1U;
 }
 
 /* Быстрый probe: ACK по 7-битному адресу (диагностика шины I2C). */

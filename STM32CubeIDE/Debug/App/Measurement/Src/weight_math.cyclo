@@ -1,4 +1,7 @@
-../App/Measurement/Src/weight_math.c:28:16:Weight_OffsetBinary	1
-../App/Measurement/Src/weight_math.c:33:6:Weight_Init	5
-../App/Measurement/Src/weight_math.c:47:6:Weight_Update	19
-../App/Measurement/Src/weight_math.c:177:22:Weight_Get	1
+../App/Measurement/Src/weight_math.c:92:13:Weight_DiffReset	1
+../App/Measurement/Src/weight_math.c:115:6:Weight_Init	4
+../App/Measurement/Src/weight_math.c:137:6:Weight_Update	36
+../App/Measurement/Src/weight_math.c:360:22:Weight_Get	1
+../App/Measurement/Src/weight_math.c:365:9:Weight_GetTareValue	4
+../App/Measurement/Src/weight_math.c:373:6:Weight_ApplyTare	1
+../App/Measurement/Src/weight_math.c:387:6:Weight_ReloadCalib	5

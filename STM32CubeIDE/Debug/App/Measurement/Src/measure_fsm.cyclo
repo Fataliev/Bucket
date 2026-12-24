@@ -1,12 +1,8 @@
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_iwdg.h:152:22:LL_IWDG_ReloadCounter	1
 ../App/Measurement/Src/measure_fsm.c:66:13:Meas_StoreCode	8
-../App/Measurement/Src/measure_fsm.c:80:13:Meas_MarkTimeout	1
 ../App/Measurement/Src/measure_fsm.c:89:13:Meas_RecordStep	4
-../App/Measurement/Src/measure_fsm.c:115:13:Meas_Finish	2
 ../App/Measurement/Src/measure_fsm.c:139:6:MeasureFSM_Init	1
 ../App/Measurement/Src/measure_fsm.c:155:6:MeasureFSM_Start	2
 ../App/Measurement/Src/measure_fsm.c:181:7:Test_MeasureAll	1
-../App/Measurement/Src/measure_fsm.c:329:14:Meas_WaitMs	2
 ../App/Measurement/Src/measure_fsm.c:343:6:MeasureFSM_Task	2
 ../App/Measurement/Src/measure_fsm.c:461:6:MeasureFSM_PrintResult	1
 ../App/Measurement/Src/measure_fsm.c:474:6:MeasureFSM_Reset	1

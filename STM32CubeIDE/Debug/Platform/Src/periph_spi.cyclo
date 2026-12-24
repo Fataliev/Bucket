@@ -1,16 +1,3 @@
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:697:26:LL_SPI_IsActiveFlag_RXNE	2
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:708:26:LL_SPI_IsActiveFlag_TXE	2
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:741:26:LL_SPI_IsActiveFlag_OVR	2
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:759:26:LL_SPI_IsActiveFlag_BSY	2
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:800:22:LL_SPI_ClearFlag_OVR	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:838:22:LL_SPI_EnableIT_ERR	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:849:22:LL_SPI_EnableIT_RXNE	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:860:22:LL_SPI_EnableIT_TXE	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:872:22:LL_SPI_DisableIT_ERR	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:883:22:LL_SPI_DisableIT_RXNE	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:894:22:LL_SPI_DisableIT_TXE	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:1031:25:LL_SPI_ReceiveData8	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_spi.h:1054:22:LL_SPI_TransmitData8	1
 ../Platform/Src/periph_spi.c:14:6:SPI_Platform_Init	1
 ../Platform/Src/periph_spi.c:21:6:SPI_TransmitReceive_Blocking	10
 ../Platform/Src/periph_spi.c:48:9:SPI_TransmitReceive_IT	2

@@ -1,0 +1,16 @@
+.memory-bank/orchestrator-console.md
+.memory-bank/users/*/orchestrator-console.md
+
+# AI-агент (OpenCode) и обвязка для LLM
+.opencode/
+.agents/
+.memory-bank/
+AGENTS.md
+text/
+PP/txt/
+
+# Корневые артефакты Eclipse (проект живёт в STM32CubeIDE/)
+/.project
+/.cproject
+/Debug/
+/.settings/

@@ -2,6 +2,7 @@
 "./App/Measurement/Src/measure_fsm.o"
 "./App/Measurement/Src/rtd_temp.o"
 "./App/Measurement/Src/status.o"
+"./App/Measurement/Src/weight_filter.o"
 "./App/Measurement/Src/weight_math.o"
 "./App/Protocols/Src/cmd_usb.o"
 "./App/Protocols/Src/proto_ascii.o"

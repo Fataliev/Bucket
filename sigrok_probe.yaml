@@ -1,0 +1,66 @@
+# sigrok_probe.yaml
+# Карта подключения логического анализатора к плате.
+# Правила захвата и декодирования: D:\GitHub\tools\sigrok\RUNBOOK.md (раздел 12).
+# Обновляется моделью только после подтверждения оператором (см. поле confirmed).
+#
+# Формат:
+#   pins: D0..D7 -> signal, role
+#   interfaces: spi / i2c / uart / gpio -> параметры, активность, примечания
+
+project: Bucket
+updated: 2026-12-24
+confirmed_by: operator
+update_note: "Первичное создание по факту SPI-проверки 2026-12-23"
+
+device:
+  name: "Saleae Logic 8CH (clone, FX2)"
+  usb: "0925:3881"
+  channels: 8
+  max_rate_hz: 16000000
+  driver: "fx2lafw 1.4"
+
+pins:
+  D0: { signal: CS_ADC2, role: spi_cs,    note: "net D23, PA3, DEV_2 (AD7799 #2)" }
+  D1: { signal: MISO,    role: spi_miso, note: "PA6, MCU MISO" }
+  D2: { signal: CS_ADC1, role: spi_cs,    note: "net D22, PA4, DEV_1 (AD7799 #1)" }
+  D3: { signal: MOSI,    role: spi_mosi, note: "PA7, MCU MOSI" }
+  D4: { signal: SW_ADC,     role: gpio_slow }
+  D5: { signal: SPI_CLOCK,  role: spi_clk }
+  D6: { signal: I2C_SDA,    role: i2c_sda }
+  D7: { signal: I2C_SCL,    role: i2c_scl }
+
+interfaces:
+  spi:
+    enabled: true
+    cpol: 1
+    cpha: 1
+    wordsize: 8
+    cs_polarity: active-low
+    cs_channels: [D0, D2]
+    clk_channel: D5
+    mosi_channel: D3
+    miso_channel: D1
+    clk_est_hz: 1200000
+    devices:
+      - { cs: D2, name: "AD7799 #1 (DEV_1, CS_ADC1, PA4, net D22)", first_frame: null, stale: true, note: "previous first_frame stale; update after fresh decode" }
+      - { cs: D0, name: "AD7799 #2 (DEV_2, CS_ADC2, PA3, net D23)", first_frame: null, stale: true, note: "previous first_frame stale; update after fresh decode" }
+    notes: "Две независимые шины. Активность редкая/непериодическая."
+
+  i2c:
+    enabled: false
+    sda: D6
+    scl: D7
+    note: "На момент проверки 2026-12-24 код Bucket не использует I2C."
+
+  uart:
+    enabled: false
+    note: "Не проверялось."
+
+  gpio:
+    - { channel: D4, signal: SW_ADC, note: "Медленный, импульс ~1 с, с SPI не связан." }
+
+notes:
+  - "SPI активность редкая: триггер D0=e или D2=f; при промахе — длинный захват (10 c)."
+  - "Если оператор сменил подключение — обновить pins + interfaces и updated/confirmed_by."
+  - "CLK ~1.2 MHz (measurements), было 1.1 MHz — поправлено по факту."
+  - "I2C: код проекта не использует (см. Bucket), enabled: false."

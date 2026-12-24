@@ -174,7 +174,7 @@ static void Sdi_FmtAccu(char *dst, uint32_t size, int32_t mm_m,
             Sdi_FmtFixed(dst, size, mm_m, 3U, 2U);
         }
     } else {
-        int32_t inch_m = (int32_t)(((int64_t)mm_m * 1000L + 12700L) / 25400L);   /* мм -> тысячные дюйма */
+        int32_t inch_m = (int32_t)(((uint64_t)mm_m * 1000ULL + 12700ULL) / 25400ULL);   /* мм -> тысячные дюйма */
         if (is_bucket != 0U) {
             /* Ведро 200 дюйм: pbb.eee (0.276 ... 70.866). */
             Sdi_FmtFixed(dst, size, inch_m, 2U, 3U);

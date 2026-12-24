@@ -1,0 +1,140 @@
+{
+  "communities": {
+    "0": [
+      "ad7799_device_t",
+      "диагностика_ацп_ad7799_ad7799_readfullscale",
+      "диагностика_ацп_ad7799_ad7799_readio",
+      "диагностика_ацп_ad7799_ad7799_readmode",
+      "диагностика_ацп_ad7799_ad7799_readoffset",
+      "диагностика_ацп_ad7799_ad7799_readstatus",
+      "диагностика_ацп_ad7799_ad7799_selectcs",
+      "диагностика_ацп_ad7799_ad7799_setidlemode"
+    ],
+    "1": [
+      "adg888",
+      "measureresult_t",
+      "platform_tick",
+      "диагностика_ацп_measure_fsm",
+      "диагностика_ацп_measure_fsm_measurefsm_getresult",
+      "диагностика_ацп_measure_fsm_measurefsm_isdataready",
+      "диагностика_ацп_measure_fsm_measurefsm_reset",
+      "диагностика_ацп_measure_fsm_measurefsm_task"
+    ],
+    "2": [
+      "bsp_gpio",
+      "periph_spi",
+      "stddef",
+      "диагностика_ацп_ad7799",
+      "диагностика_ацп_ad7799_ad7799_checkid",
+      "диагностика_ацп_ad7799_ad7799_readid"
+    ],
+    "3": [
+      "диагностика_ацп_ad7799_ad7799_measurechannel",
+      "диагностика_ацп_ad7799_ad7799_readconfig",
+      "диагностика_ацп_ad7799_ad7799_readdata",
+      "диагностика_ацп_ad7799_ad7799_waitrdy",
+      "диагностика_ацп_ad7799_ad7799_writeconfig"
+    ],
+    "4": [
+      "диагностика_ацп_ad7799_ad7799_init",
+      "диагностика_ацп_ad7799_ad7799_reset",
+      "диагностика_ацп_ad7799_ad7799_writemode",
+      "диагностика_ацп_measure_fsm_measurefsm_init"
+    ]
+  },
+  "cohesion": {
+    "0": 0.4642857142857143,
+    "1": 0.25,
+    "2": 0.4,
+    "3": 0.4,
+    "4": 0.5
+  },
+  "gods": [
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_selectcs",
+      "label": "AD7799_SelectCS()",
+      "degree": 15
+    },
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_measurechannel",
+      "label": "AD7799_MeasureChannel()",
+      "degree": 8
+    },
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_writemode",
+      "label": "AD7799_WriteMode()",
+      "degree": 5
+    },
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_readid",
+      "label": "AD7799_ReadID()",
+      "degree": 4
+    },
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_readconfig",
+      "label": "AD7799_ReadConfig()",
+      "degree": 4
+    },
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_readdata",
+      "label": "AD7799_ReadData()",
+      "degree": 4
+    },
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_waitrdy",
+      "label": "AD7799_WaitRDY()",
+      "degree": 4
+    },
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_writeconfig",
+      "label": "AD7799_WriteConfig()",
+      "degree": 4
+    },
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_init",
+      "label": "AD7799_Init()",
+      "degree": 4
+    },
+    {
+      "id": "диагностика_ацп_ad7799_ad7799_reset",
+      "label": "AD7799_Reset()",
+      "degree": 4
+    }
+  ],
+  "surprises": [
+    {
+      "source": "MeasureFSM_Task()",
+      "target": "AD7799_MeasureChannel()",
+      "source_files": [
+        "Диагностика АЦП/measure_fsm.c",
+        "Диагностика АЦП/ad7799.c"
+      ],
+      "confidence": "INFERRED",
+      "relation": "calls",
+      "why": "inferred connection - not explicitly stated in source; bridges separate communities; peripheral node `MeasureFSM_Task()` unexpectedly reaches hub `AD7799_MeasureChannel()`"
+    },
+    {
+      "source": "MeasureFSM_Init()",
+      "target": "AD7799_Init()",
+      "source_files": [
+        "Диагностика АЦП/measure_fsm.c",
+        "Диагностика АЦП/ad7799.c"
+      ],
+      "confidence": "INFERRED",
+      "relation": "calls",
+      "why": "inferred connection - not explicitly stated in source"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `AD7799_SelectCS()` connect `AD7799_Device_t` to `ad7799.c`, `AD7799_MeasureChannel`, `AD7799_WriteMode`?",
+      "why": "High betweenness centrality (0.059) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `AD7799_MeasureChannel()` connect `AD7799_MeasureChannel` to `AD7799_Device_t`, `measure_fsm.c`, `ad7799.c`, `AD7799_WriteMode`?",
+      "why": "High betweenness centrality (0.043) - this node is a cross-community bridge."
+    }
+  ]
+}

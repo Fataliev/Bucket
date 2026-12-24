@@ -1,6 +1,3 @@
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:775:26:LL_GPIO_IsOutputPinSet	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:804:22:LL_GPIO_SetOutputPin	1
-../../Drivers/STM32F1xx_HAL_Driver/Inc/stm32f1xx_ll_gpio.h:833:22:LL_GPIO_ResetOutputPin	1
 ../Platform/Src/bsp_gpio.c:8:6:BSP_LED_V16_Set	2
 ../Platform/Src/bsp_gpio.c:16:6:BSP_LED_V16_Toggle	2
 ../Platform/Src/bsp_gpio.c:24:6:BSP_LED_V15_Set	2

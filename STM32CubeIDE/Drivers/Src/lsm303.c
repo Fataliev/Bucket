@@ -316,7 +316,8 @@ static int32_t Acc_AtanMdeg(uint32_t h, uint32_t az)
 {
     uint32_t x;
     uint8_t  inv = 0U;
-    int64_t  t_e4, a, b, c, corr, rad_e4;
+    uint64_t t_e4, a, b, c, corr;
+    int64_t  rad_e4;
     int32_t  mdeg;
 
     if (az == 0U) { return 90000L; }
@@ -328,14 +329,14 @@ static int32_t Acc_AtanMdeg(uint32_t h, uint32_t az)
         x = (uint32_t)(((uint64_t)h * 10000ULL) / (uint64_t)az);
     }
     /* atan(t) = t*(pi/4) - t*(1-t)*(0.2447 + 0.0663*t), t = x/10000. */
-    t_e4 = (int64_t)x;
-    a = (t_e4 * 7854LL) / 10000LL;
-    b = (t_e4 * (10000LL - t_e4)) / 10000LL;
-    c = 2447LL + (663LL * t_e4) / 10000LL;
-    corr = (b * c) / 10000LL;
-    rad_e4 = a - corr;
+    t_e4 = (uint64_t)x;
+    a = (t_e4 * 7854ULL) / 10000ULL;
+    b = (t_e4 * (10000ULL - t_e4)) / 10000ULL;
+    c = 2447ULL + (663ULL * t_e4) / 10000ULL;
+    corr = (b * c) / 10000ULL;
+    rad_e4 = (int64_t)a - (int64_t)corr;
     if (rad_e4 < 0LL) { rad_e4 = -rad_e4; }
-    mdeg = (int32_t)((rad_e4 * 57296LL) / 10000LL);
+    mdeg = (int32_t)((uint64_t)rad_e4 * 57296ULL / 10000ULL);
     if (inv != 0U) { mdeg = 90000L - mdeg; }
     if (mdeg < 0) { mdeg = 0; }
     if (mdeg > 90000L) { mdeg = 90000L; }

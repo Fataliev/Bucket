@@ -172,25 +172,25 @@ static void Ascii_ApplyUnits(Proto_Ascii_Data_t *d)
     if (unit == 1U) {
         d->intensity_m = d->intensity_m * 60L;
     } else if (unit == 2U) {
-        d->intensity_m = (int32_t)(((int64_t)d->intensity_m * 1000L + 12700L) / 25400L);
+        d->intensity_m = (int32_t)(((uint64_t)d->intensity_m * 1000ULL + 12700ULL) / 25400ULL);
     } else if (unit == 3U) {
-        d->intensity_m = (int32_t)(((int64_t)d->intensity_m * 60000L + 12700L) / 25400L);
+        d->intensity_m = (int32_t)(((uint64_t)d->intensity_m * 60000ULL + 12700ULL) / 25400ULL);
     }
     if (unit >= 2U) {
-        d->accu_rt_m    = (int32_t)(((int64_t)d->accu_rt_m * 1000L + 12700L) / 25400L);
-        d->accu_nrt_m   = (int32_t)(((int64_t)d->accu_nrt_m * 1000L + 12700L) / 25400L);
-        d->accu_total_m = (int32_t)(((int64_t)d->accu_total_m * 1000L + 12700L) / 25400L);
-        d->bucket_rt_m  = (int32_t)(((int64_t)d->bucket_rt_m * 1000L + 12700L) / 25400L);
-        d->bucket_nrt_m = (int32_t)(((int64_t)d->bucket_nrt_m * 1000L + 12700L) / 25400L);
+        d->accu_rt_m    = (int32_t)(((uint64_t)d->accu_rt_m * 1000ULL + 12700ULL) / 25400ULL);
+        d->accu_nrt_m   = (int32_t)(((uint64_t)d->accu_nrt_m * 1000ULL + 12700ULL) / 25400ULL);
+        d->accu_total_m = (int32_t)(((uint64_t)d->accu_total_m * 1000ULL + 12700ULL) / 25400ULL);
+        d->bucket_rt_m  = (int32_t)(((uint64_t)d->bucket_rt_m * 1000ULL + 12700ULL) / 25400ULL);
+        d->bucket_nrt_m = (int32_t)(((uint64_t)d->bucket_nrt_m * 1000ULL + 12700ULL) / 25400ULL);
         d->accu_dec     = 3U;
         d->bucket_dec   = 3U;
     }
     d->intensity_dec = (unit >= 2U) ? 3U : 2U;
 
     if (tu == 1U) {
-        d->temp_load_m        = (int32_t)((int64_t)d->temp_load_m * 9L / 5L + 32000L);
-        d->temp_electronics_m = (int32_t)((int64_t)d->temp_electronics_m * 9L / 5L + 32000L);
-        d->temp_orifice_m     = (int32_t)((int64_t)d->temp_orifice_m * 9L / 5L + 32000L);
+        d->temp_load_m        = (int32_t)(d->temp_load_m * 9 / 5) + 32000;
+        d->temp_electronics_m = (int32_t)(d->temp_electronics_m * 9 / 5) + 32000;
+        d->temp_orifice_m     = (int32_t)(d->temp_orifice_m * 9 / 5) + 32000;
     }
 }
 

@@ -1,7 +1,7 @@
 ../App/Measurement/Src/accu_logic.c:14:6:Accu_Init	8	static
-../App/Measurement/Src/accu_logic.c:23:6:Accu_Update	24	static
-../App/Measurement/Src/accu_logic.c:44:6:Accu_Reset	16	static
-../App/Measurement/Src/accu_logic.c:54:9:Accu_GetIntensityMilli	16	static
-../App/Measurement/Src/accu_logic.c:68:9:Accu_GetRtMilli	4	static
-../App/Measurement/Src/accu_logic.c:69:9:Accu_GetNrtMilli	4	static
-../App/Measurement/Src/accu_logic.c:70:9:Accu_GetTotalMilli	4	static
+../App/Measurement/Src/accu_logic.c:23:6:Accu_Update	8	static
+../App/Measurement/Src/accu_logic.c:44:6:Accu_Reset	0	static
+../App/Measurement/Src/accu_logic.c:54:9:Accu_GetIntensityMilli	0	static
+../App/Measurement/Src/accu_logic.c:68:9:Accu_GetRtMilli	0	static
+../App/Measurement/Src/accu_logic.c:69:9:Accu_GetNrtMilli	0	static
+../App/Measurement/Src/accu_logic.c:70:9:Accu_GetTotalMilli	0	static

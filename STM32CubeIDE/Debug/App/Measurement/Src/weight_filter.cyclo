@@ -1,0 +1,7 @@
+../App/Measurement/Src/weight_filter.c:20:6:WeightFilter_Reset	1
+../App/Measurement/Src/weight_filter.c:28:6:WeightFilter_Init	1
+../App/Measurement/Src/weight_filter.c:33:9:WeightFilter_Push	4
+../App/Measurement/Src/weight_filter.c:48:9:WeightFilter_Get	3
+../App/Measurement/Src/weight_filter.c:54:9:WeightFilter_GetSpread	3
+../App/Measurement/Src/weight_filter.c:70:9:WeightFilter_GetCount	1
+../App/Measurement/Src/weight_filter.c:75:6:WeightFilter_Seed	2

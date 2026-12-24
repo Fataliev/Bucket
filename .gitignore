@@ -8,3 +8,13 @@
 AGENTS.md
 text/
 PP/txt/
+
+# Корневые артефакты Eclipse (проект живёт в STM32CubeIDE/)
+/.project
+/.cproject
+/Debug/
+/.settings/
+
+# Дампы логического анализатора и отчёты E2E (локальные артефакты отладки)
+/captures/
+/captures/e2e_report.md
